@@ -26,7 +26,9 @@ Pourquoi ce dossier existe : entre septembre et novembre 2026, cette couche a é
 | 52 — Ajouter un membre directement | Le DA et l'administrateur de la plateforme créent un compte avec un mot de passe provisoire, à changer à la première connexion. | Appliqué, contrôles OK |
 | 53 — Supprimer un compte sans perdre les traces | Suppression encadrée, fiche archivée, journal inaltérable. | **Bloc 1 en place mais inutilisé.** À revoir : en production, `profiles.organization_id` est obligatoire. Ne pas appliquer le prompt Lovable correspondant avant la révision. |
 | 54 — Fermer le portail COPIL | Codes et jetons tirés par le serveur et gardés en empreinte, 5 essais par code, 1 code par minute et 5 par heure, adresse comparée exactement, accès coupé dès qu'un membre est retiré ou que la mission se termine. Va avec la nouvelle fonction `copil-portal-auth`. | Appliqué le 27/11/2026, contrôles OK, essai réel validé |
-| 55 — L'export de sauvegarde | Inventaire et lecture page par page des tables (comptes de connexion compris) et liste des fichiers, réservés au serveur. Utilisé par la fonction `export-sauvegarde` et la tâche GitHub de sauvegarde hebdomadaire (voir `outils/sauvegarde`). | **À appliquer avant la première sauvegarde.** |
+| 55 — L'export de sauvegarde | Inventaire et lecture page par page des tables (comptes de connexion compris) et liste des fichiers, réservés au serveur. Utilisé par la fonction `export-sauvegarde` et la tâche GitHub de sauvegarde hebdomadaire (voir `outils/sauvegarde`). | Appliqué le 29/11/2026, première sauvegarde réussie |
+| 56 — La double authentification | Fonctions du second facteur : qui le doit (DA, administrateurs de la plateforme), contrôle `verifier_second_facteur` exécuté avant chaque requête. Sans effet tant que 56b n'est pas exécuté. | **À appliquer avant la fusion de l'application.** |
+| 56b — Activer la double authentification | Branche le contrôle avant chaque requête (`pgrst.db_pre_request`) et l'exige aussi sur le stockage. Marche arrière écrite en tête du script. | **À appliquer après la publication de l'application** et l'enregistrement du second facteur par un administrateur. |
 
 ---
 

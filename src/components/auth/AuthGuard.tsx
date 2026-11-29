@@ -32,6 +32,27 @@ export default function AuthGuard({ children }: AuthGuardProps) {
         return;
       }
 
+      // Double authentification (script 56) : les DA et les administrateurs de la
+      // plateforme confirment leur connexion avant toute autre requête — la base
+      // refuse tout le reste tant que la session n'est pas au niveau aal2.
+      const isSecondFacteurRoute = location.pathname === '/second-facteur';
+      const { data: sf, error: sfError } = await supabase.rpc('mon_second_facteur' as any);
+      if (cancelled) return;
+      const secondFacteurManquant =
+        !sfError && (sf as { requis?: boolean; niveau?: string } | null)?.requis === true
+        && (sf as { niveau?: string }).niveau !== 'aal2';
+      if (secondFacteurManquant) {
+        if (!isSecondFacteurRoute) navigate('/second-facteur', { replace: true });
+        else setAuthorized(true);
+        setLoading(false);
+        return;
+      }
+      if (isSecondFacteurRoute) {
+        navigate('/', { replace: true });
+        setLoading(false);
+        return;
+      }
+
       // Always fetch fresh profile from DB (no cache) to get up-to-date organization_id
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
@@ -102,7 +123,7 @@ export default function AuthGuard({ children }: AuthGuardProps) {
     void checkAuth('route-check');
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED' || event === 'INITIAL_SESSION') {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED' || event === 'INITIAL_SESSION' || event === 'MFA_CHALLENGE_VERIFIED') {
         void checkAuth(`auth-${event}`);
       }
       if (event === 'SIGNED_OUT') {

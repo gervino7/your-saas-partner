@@ -21,6 +21,7 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { ArrowLeft, UserPlus } from 'lucide-react';
 import AjoutDirectDialog from '@/components/admin/AjoutDirectDialog';
+import ReinitialiserSecondFacteurButton from '@/components/superadmin/ReinitialiserSecondFacteurButton';
 
 const UsageCard = ({ label, used, max, unit = '' }: { label: string; used: number; max?: number | null; unit?: string }) => {
   const pct = max && max > 0 ? (used / max) * 100 : 0;
@@ -204,6 +205,7 @@ export default function OrganisationDetailPage() {
                     <TableHead>En ligne</TableHead>
                     <TableHead>Dernière connexion</TableHead>
                     <TableHead>Créé le</TableHead>
+                    {canManage && <TableHead>Double authentification</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -225,6 +227,11 @@ export default function OrganisationDetailPage() {
                         <TableCell className="text-sm">
                           {m.created_at ? format(new Date(m.created_at), 'dd/MM/yyyy') : '-'}
                         </TableCell>
+                        {canManage && (
+                          <TableCell>
+                            <ReinitialiserSecondFacteurButton userId={m.id} nom={m.full_name} />
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))}
                 </TableBody>
