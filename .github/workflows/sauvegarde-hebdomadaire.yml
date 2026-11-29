@@ -1,0 +1,85 @@
+# Sauvegarde hebdomadaire de Mission-DGC, hors de Lovable (constat M-06).
+#
+# Chaque dimanche à 02 h 17 (UTC), et à la demande (onglet Actions →
+# « Sauvegarde hebdomadaire » → Run workflow) :
+#   1. copie toutes les tables, les comptes de connexion et les fichiers
+#      déposés, par la fonction export-sauvegarde ;
+#   2. chiffre l'archive (AES-256, mot de passe SAUVEGARDE_PHRASE) ;
+#   3. la garde 28 jours dans l'onglet Actions (4 sauvegardes).
+#
+# Secrets à créer dans GitHub (Settings → Secrets and variables → Actions) :
+#   SAUVEGARDE_URL     adresse de la fonction export-sauvegarde
+#   SAUVEGARDE_CLE     la même valeur que CLE_EXPORT_SAUVEGARDE dans Lovable
+#   SAUVEGARDE_PHRASE  le mot de passe de chiffrement — à garder aussi
+#                      HORS de GitHub : sans lui, l'archive est illisible.
+#
+# Restauration : outils/sauvegarde/LISEZ-MOI.md
+
+name: Sauvegarde hebdomadaire
+
+on:
+  schedule:
+    - cron: "17 2 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sauvegarde
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: outils/sauvegarde
+
+      - name: Vérifier les secrets
+        env:
+          SAUVEGARDE_URL: ${{ secrets.SAUVEGARDE_URL }}
+          SAUVEGARDE_CLE: ${{ secrets.SAUVEGARDE_CLE }}
+          SAUVEGARDE_PHRASE: ${{ secrets.SAUVEGARDE_PHRASE }}
+        run: |
+          for v in SAUVEGARDE_URL SAUVEGARDE_CLE SAUVEGARDE_PHRASE; do
+            if [ -z "${!v}" ]; then echo "::error::Secret manquant : $v"; exit 1; fi
+          done
+          if [ ${#SAUVEGARDE_PHRASE} -lt 20 ]; then
+            echo "::error::SAUVEGARDE_PHRASE doit faire au moins 20 caractères"; exit 1
+          fi
+
+      - name: Copier les données
+        env:
+          SAUVEGARDE_URL: ${{ secrets.SAUVEGARDE_URL }}
+          SAUVEGARDE_CLE: ${{ secrets.SAUVEGARDE_CLE }}
+        run: |
+          DATE=$(date -u +%Y-%m-%d)
+          echo "DATE=$DATE" >> "$GITHUB_ENV"
+          python3 outils/sauvegarde/exporter.py "mission-dgc-$DATE"
+
+      - name: Chiffrer
+        env:
+          SAUVEGARDE_PHRASE: ${{ secrets.SAUVEGARDE_PHRASE }}
+        run: |
+          tar -czf - "mission-dgc-$DATE" \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 \
+                  --pinentry-mode loopback --passphrase-fd 3 \
+                  -o "mission-dgc-$DATE.tar.gz.gpg" 3<<<"$SAUVEGARDE_PHRASE"
+          rm -rf "mission-dgc-$DATE"
+          sha256sum "mission-dgc-$DATE.tar.gz.gpg" | tee "mission-dgc-$DATE.sha256"
+          ls -lh "mission-dgc-$DATE.tar.gz.gpg"
+          echo "Archive chiffrée : $(du -h mission-dgc-$DATE.tar.gz.gpg | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Garder l'archive 28 jours
+        uses: actions/upload-artifact@v4
+        with:
+          name: mission-dgc-${{ env.DATE }}
+          path: |
+            mission-dgc-${{ env.DATE }}.tar.gz.gpg
+            mission-dgc-${{ env.DATE }}.sha256
+          retention-days: 28
+          compression-level: 0
+          if-no-files-found: error

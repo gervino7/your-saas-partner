@@ -36,3 +36,6 @@ verify_jwt = true
 
 [functions.changer-mot-de-passe-provisoire]
 verify_jwt = true
+
+[functions.export-sauvegarde]
+verify_jwt = false
