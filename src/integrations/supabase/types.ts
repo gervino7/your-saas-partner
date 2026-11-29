@@ -1294,36 +1294,48 @@ export type Database = {
       }
       copil_access_tokens: {
         Row: {
+          annule: boolean
           committee_id: string
           created_at: string | null
           email: string
           id: string
-          otp_code: string
+          otp_code: string | null
           otp_expires_at: string
+          otp_hash: string | null
           session_expires_at: string | null
+          session_hash: string | null
           session_token: string | null
+          tentatives: number
           verified: boolean | null
         }
         Insert: {
+          annule?: boolean
           committee_id: string
           created_at?: string | null
           email: string
           id?: string
-          otp_code: string
+          otp_code?: string | null
           otp_expires_at: string
+          otp_hash?: string | null
           session_expires_at?: string | null
+          session_hash?: string | null
           session_token?: string | null
+          tentatives?: number
           verified?: boolean | null
         }
         Update: {
+          annule?: boolean
           committee_id?: string
           created_at?: string | null
           email?: string
           id?: string
-          otp_code?: string
+          otp_code?: string | null
           otp_expires_at?: string
+          otp_hash?: string | null
           session_expires_at?: string | null
+          session_hash?: string | null
           session_token?: string | null
+          tentatives?: number
           verified?: boolean | null
         }
         Relationships: [
@@ -3154,6 +3166,45 @@ export type Database = {
           nature?: string | null
           objet?: string | null
           resultat?: string | null
+        }
+        Relationships: []
+      }
+      journal_des_suppressions: {
+        Row: {
+          email: string
+          grade: string | null
+          id: string
+          motif: string | null
+          nom: string | null
+          organization_id: string | null
+          supprime_le: string
+          supprime_par: string
+          supprime_par_nom: string | null
+          user_id: string
+        }
+        Insert: {
+          email: string
+          grade?: string | null
+          id?: string
+          motif?: string | null
+          nom?: string | null
+          organization_id?: string | null
+          supprime_le?: string
+          supprime_par: string
+          supprime_par_nom?: string | null
+          user_id: string
+        }
+        Update: {
+          email?: string
+          grade?: string | null
+          id?: string
+          motif?: string | null
+          nom?: string | null
+          organization_id?: string | null
+          supprime_le?: string
+          supprime_par?: string
+          supprime_par_nom?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -5232,6 +5283,8 @@ export type Database = {
           phone: string | null
           practice: Database["public"]["Enums"]["eval_practice"] | null
           skills: Json | null
+          supprime_le: string | null
+          supprime_par: string | null
           updated_at: string | null
           weekly_capacity_hours: number | null
         }
@@ -5254,6 +5307,8 @@ export type Database = {
           phone?: string | null
           practice?: Database["public"]["Enums"]["eval_practice"] | null
           skills?: Json | null
+          supprime_le?: string | null
+          supprime_par?: string | null
           updated_at?: string | null
           weekly_capacity_hours?: number | null
         }
@@ -5276,6 +5331,8 @@ export type Database = {
           phone?: string | null
           practice?: Database["public"]["Enums"]["eval_practice"] | null
           skills?: Json | null
+          supprime_le?: string | null
+          supprime_par?: string | null
           updated_at?: string | null
           weekly_capacity_hours?: number | null
         }
@@ -6690,6 +6747,27 @@ export type Database = {
         Args: { _evaluation_id: string }
         Returns: Json
       }
+      copil_demander_code: {
+        Args: { _committee_id: string; _email: string }
+        Returns: Json
+      }
+      copil_empreinte: { Args: { _valeur: string }; Returns: string }
+      copil_membre_ouvert: {
+        Args: { _committee_id: string; _email: string }
+        Returns: {
+          comite: string
+          mission: string
+          nom: string
+        }[]
+      }
+      copil_session: {
+        Args: { _committee_id: string; _jeton: string }
+        Returns: Json
+      }
+      copil_verifier_code: {
+        Args: { _code: string; _committee_id: string; _email: string }
+        Returns: Json
+      }
       create_mission_with_members: {
         Args: {
           _budget_amount?: number
@@ -6914,7 +6992,34 @@ export type Database = {
           n: number
         }[]
       }
+      essai_copil_54: {
+        Args: never
+        Returns: {
+          controle: string
+          detail: string
+          etat: string
+          n: number
+        }[]
+      }
       essai_invitations_50: {
+        Args: never
+        Returns: {
+          controle: string
+          detail: string
+          etat: string
+          n: number
+        }[]
+      }
+      essai_sauvegarde_55: {
+        Args: never
+        Returns: {
+          controle: string
+          detail: string
+          etat: string
+          n: number
+        }[]
+      }
+      essai_suppression_53: {
         Args: never
         Returns: {
           controle: string
@@ -7329,6 +7434,11 @@ export type Database = {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
       }
+      peut_supprimer_compte: { Args: { _cible: string }; Returns: boolean }
+      peut_supprimer_compte_par: {
+        Args: { _cible: string; _par: string }
+        Returns: boolean
+      }
       peut_supprimer_document: {
         Args: { _doc_id: string; _user_id: string }
         Returns: boolean
@@ -7419,6 +7529,7 @@ export type Database = {
           raison: string
         }[]
       }
+      rang_plateforme: { Args: { _user: string }; Returns: number }
       rank_to_mission_role: { Args: { _rank: number }; Returns: string }
       rapport_fiches_sans_cabinet: {
         Args: never
@@ -7489,6 +7600,17 @@ export type Database = {
       review_deposited_documents: {
         Args: { _action: string; _document_ids: string[]; _reason?: string }
         Returns: Json
+      }
+      sauvegarde_inventaire: { Args: never; Returns: Json }
+      sauvegarde_table: {
+        Args: { _combien?: number; _depuis?: number; _nom: string }
+        Returns: Json
+      }
+      sauvegarde_tables: {
+        Args: never
+        Returns: {
+          nom: string
+        }[]
       }
       seed_evaluation_referentiel: { Args: { _org: string }; Returns: Json }
       seed_evaluation_scale: { Args: { _org_id: string }; Returns: undefined }
@@ -7721,6 +7843,10 @@ export type Database = {
           _name: string
           _price_monthly: number
         }
+        Returns: Json
+      }
+      supprimer_compte: {
+        Args: { _cible: string; _motif?: string; _par: string }
         Returns: Json
       }
       taches_imputables: {
