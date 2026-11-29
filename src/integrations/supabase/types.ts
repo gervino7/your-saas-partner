@@ -7019,6 +7019,15 @@ export type Database = {
           n: number
         }[]
       }
+      essai_second_facteur_56: {
+        Args: never
+        Returns: {
+          controle: string
+          detail: string
+          etat: string
+          n: number
+        }[]
+      }
       essai_suppression_53: {
         Args: never
         Returns: {
@@ -7385,6 +7394,7 @@ export type Database = {
         }[]
       }
       mon_mot_de_passe_est_provisoire: { Args: never; Returns: boolean }
+      mon_second_facteur: { Args: never; Returns: Json }
       niveau_du_grade: { Args: { _grade: string }; Returns: number }
       niveau_requis_dossier: { Args: { _folder_id: string }; Returns: number }
       niveau_requis_sorte_dossier: { Args: { _kind: string }; Returns: number }
@@ -7612,6 +7622,7 @@ export type Database = {
           nom: string
         }[]
       }
+      second_facteur_requis: { Args: { _user: string }; Returns: boolean }
       seed_evaluation_referentiel: { Args: { _org: string }; Returns: Json }
       seed_evaluation_scale: { Args: { _org_id: string }; Returns: undefined }
       seed_obligation_documents: {
@@ -7621,6 +7632,7 @@ export type Database = {
       seed_obligation_types: { Args: { _org_id: string }; Returns: undefined }
       seed_platform_owner: { Args: { _email: string }; Returns: string }
       send_evaluation: { Args: { _evaluation_id: string }; Returns: Json }
+      session_au_niveau: { Args: never; Returns: boolean }
       set_default_dossier_department: {
         Args: { _department_id: string }
         Returns: undefined
@@ -7881,6 +7893,7 @@ export type Database = {
         Args: { _evaluation_id: string; _final_comment?: string }
         Returns: Json
       }
+      verifier_second_facteur: { Args: never; Returns: undefined }
     }
     Enums: {
       app_role: "owner" | "admin" | "member"
