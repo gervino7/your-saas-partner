@@ -14,6 +14,7 @@ import type { Grade } from '@/types/database';
 import AuthGuard from '@/components/auth/AuthGuard';
 import CompteSuspenduPage from '@/pages/CompteSuspenduPage';
 import ChangerMotDePassePage from '@/pages/ChangerMotDePassePage';
+import SecondFacteurPage from '@/pages/SecondFacteurPage';
 import AppLayout from '@/components/layout/AppLayout';
 import LoginPage from '@/pages/LoginPage';
 import LandingPage from '@/pages/LandingPage';
@@ -284,6 +285,7 @@ const App = () => (
               <Route path="/org/:slug" element={<OrgRedirectPage />} />
               <Route path="/compte-suspendu" element={<AuthGuard><CompteSuspenduPage /></AuthGuard>} />
               <Route path="/changer-mot-de-passe" element={<AuthGuard><ChangerMotDePassePage /></AuthGuard>} />
+              <Route path="/second-facteur" element={<AuthGuard><SecondFacteurPage /></AuthGuard>} />
 
               <Route element={<AuthGuard><AppLayout /></AuthGuard>}>
                 <Route path="/" element={<DashboardPage />} />
