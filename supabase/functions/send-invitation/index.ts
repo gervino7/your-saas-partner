@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { sendResend } from '../_shared/email-template.ts';
 import { corsFor, jsonResponse, escapeHtml } from '../_shared/strict-cors.ts';
+import { secondFacteurValide } from '../_shared/second-facteur.ts';
 
 const APP_URL = 'https://mamission.abodje.com';
 
@@ -24,6 +25,7 @@ Deno.serve(async (req) => {
     const { data: userData, error: userErr } = await userClient.auth.getUser();
     const callerId = userData?.user?.id;
     if (userErr || !callerId) return jsonResponse(req, 401, { error: 'non_authentifie' });
+    if (!(await secondFacteurValide(authHeader))) return jsonResponse(req, 403, { error: 'second_facteur_requis' });
 
     const body = await req.json().catch(() => ({}));
     const token = typeof body?.token === 'string' ? body.token.trim() : '';

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { codeErreurFonction } from '@/lib/fonctionErreur';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -73,8 +74,14 @@ const ResetPasswordPage = () => {
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) throw error;
+      // La règle est vérifiée par le serveur (fonction nouveau-mot-de-passe).
+      const { error } = await supabase.functions.invoke('nouveau-mot-de-passe', { body: { nouveau: password } });
+      if (error) {
+        const { code, regles } = await codeErreurFonction(error);
+        throw new Error(code === 'mot_de_passe_faible' && regles?.length
+          ? `Requis : ${regles.join(', ')}`
+          : 'Impossible de mettre à jour le mot de passe. Redemandez un lien de réinitialisation.');
+      }
       setSuccess(true);
       toast({ title: 'Mot de passe mis à jour', description: 'Votre mot de passe a été réinitialisé avec succès.' });
       setTimeout(() => navigate('/login', { replace: true }), 2500);

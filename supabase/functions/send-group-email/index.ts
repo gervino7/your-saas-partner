@@ -9,6 +9,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { sendResend } from '../_shared/email-template.ts';
 import { corsFor, escapeHtml, jsonResponse } from '../_shared/strict-cors.ts';
+import { secondFacteurValide } from '../_shared/second-facteur.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -39,6 +40,10 @@ Deno.serve(async (req) => {
     const callerId = userData?.user?.id;
     if (userErr || !callerId) {
       return jsonResponse(req, 401, { error: 'non_authentifie' });
+    }
+    // Double authentification : la clé de service ne passe pas par le contrôle de la base.
+    if (!(await secondFacteurValide(authHeader))) {
+      return jsonResponse(req, 403, { error: 'second_facteur_requis' });
     }
 
     const body = await req.json().catch(() => ({}));
