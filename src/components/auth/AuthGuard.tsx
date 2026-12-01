@@ -32,15 +32,15 @@ export default function AuthGuard({ children }: AuthGuardProps) {
         return;
       }
 
-      // Double authentification (script 56) : les DA et les administrateurs de la
-      // plateforme confirment leur connexion avant toute autre requête — la base
-      // refuse tout le reste tant que la session n'est pas au niveau aal2.
+      // Double authentification par courriel (scripts 56 et 57) : les DA et les
+      // administrateurs de la plateforme confirment leur connexion par un code
+      // reçu par courriel ; la base refuse tout le reste tant que la session
+      // n'est pas validée.
       const isSecondFacteurRoute = location.pathname === '/second-facteur';
       const { data: sf, error: sfError } = await supabase.rpc('mon_second_facteur' as any);
       if (cancelled) return;
-      const secondFacteurManquant =
-        !sfError && (sf as { requis?: boolean; niveau?: string } | null)?.requis === true
-        && (sf as { niveau?: string }).niveau !== 'aal2';
+      const etatSf = sf as { requis?: boolean; valide?: boolean } | null;
+      const secondFacteurManquant = !sfError && etatSf?.requis === true && etatSf?.valide !== true;
       if (secondFacteurManquant) {
         if (!isSecondFacteurRoute) navigate('/second-facteur', { replace: true });
         else setAuthorized(true);
