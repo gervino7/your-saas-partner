@@ -4,12 +4,12 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 --
 --  À EXÉCUTER SEULEMENT QUAND :
---    1. le script 56 est en place (contrôles OK) ;
---    2. l'application avec la page /second-facteur est publiée
---       (demande de fusion « Double authentification », puis Publish → Update) ;
---    3. au moins un administrateur de la plateforme a enregistré son second
---       facteur depuis cette page (sinon, personne ne pourrait réinitialiser
---       celui des autres en cas de téléphone perdu).
+--    1. les scripts 56 et 57 sont en place (contrôles OK) ;
+--    2. l'application avec la page /second-facteur par courriel est publiée
+--       (demande de fusion « Second facteur par courriel », puis Publish →
+--       Update) ;
+--    3. vous avez reçu et validé au moins un code par courriel depuis cette
+--       page : la preuve que l'envoi fonctionne.
 --
 --  CE QU'IL FAIT
 --  -------------
@@ -31,8 +31,8 @@ DO $avant$
 DECLARE
   _existant text;
 BEGIN
-  IF to_regprocedure('public.verifier_second_facteur()') IS NULL THEN
-    RAISE EXCEPTION 'Appliquez d''abord le script 56.';
+  IF to_regprocedure('public.sf_session_validee(uuid,uuid)') IS NULL THEN
+    RAISE EXCEPTION 'Appliquez d''abord les scripts 56 et 57.';
   END IF;
 
   -- Ne jamais écraser un autre contrôle déjà branché.
@@ -73,10 +73,10 @@ SELECT n AS "N", etat AS "Etat", controle AS "Controle", detail AS "Detail" FROM
               THEN 'OK' ELSE '**ECHEC**' END,
          'Le stockage exige aussi le second facteur', NULL
   UNION ALL
-  SELECT 3, 'INFO', 'Comptes concernes : second facteur enregistre ?',
+  SELECT 3, 'INFO', 'Comptes concernes : code par courriel deja valide ?',
          (SELECT string_agg(p.full_name || ' : '
-                  || CASE WHEN EXISTS (SELECT 1 FROM auth.mfa_factors f
-                                       WHERE f.user_id = p.id AND f.status = 'verified')
-                          THEN 'oui' ELSE 'PAS ENCORE (le fera a sa prochaine connexion)' END, ' ; ')
+                  || COALESCE('oui, le ' || to_char((SELECT max(s.valide_le) FROM public.second_facteur_sessions s
+                                                     WHERE s.user_id = p.id), 'DD/MM HH24:MI'),
+                              'pas encore (le fera a sa prochaine connexion)'), ' ; ')
           FROM public.profiles p WHERE public.second_facteur_requis(p.id))
 ) t ORDER BY n;
