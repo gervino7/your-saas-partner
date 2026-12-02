@@ -12,7 +12,8 @@ Pourquoi ce dossier existe : entre septembre et novembre 2026, cette couche a é
 
 | Fichier | Rôle |
 |---|---|
-| `etat-de-reference-2026-11-26.sql` | **La photographie de la production au 26 novembre 2026** : 261 fonctions, 89 tables sous RLS, 289 règles d'accès, 91 déclencheurs, les droits sur 95 tables et 261 fonctions, 134 contraintes, 11 index uniques. Il se rejoue sans dégât. |
+| `etat-de-reference-2026-12-02.sql` | **La photographie en vigueur** de la production au 2 décembre 2026 : 277 fonctions, 91 tables sous RLS, 289 règles d'accès, 91 déclencheurs, les droits sur 97 tables et 277 fonctions, 134 contraintes, 12 index uniques, plus le contrôle de double authentification hors du schéma public (section 10). Rejouable sans dégât. |
+| `etat-de-reference-2026-11-26.sql` | La photographie précédente, gardée pour comparaison. |
 | `scripts/` | Les scripts récents, avec leurs essais, pour savoir **pourquoi** une règle existe. |
 | `outils/exporter-la-couche-de-securite.sql` | Produit une nouvelle photographie (lecture seule). |
 | `outils/verifier-l-etat-des-scripts.sql` | Vérifie, script par script, ce qui est en place. |
@@ -28,8 +29,8 @@ Pourquoi ce dossier existe : entre septembre et novembre 2026, cette couche a é
 | 54 — Fermer le portail COPIL | Codes et jetons tirés par le serveur et gardés en empreinte, 5 essais par code, 1 code par minute et 5 par heure, adresse comparée exactement, accès coupé dès qu'un membre est retiré ou que la mission se termine. Va avec la nouvelle fonction `copil-portal-auth`. | Appliqué le 27/11/2026, contrôles OK, essai réel validé |
 | 55 — L'export de sauvegarde | Inventaire et lecture page par page des tables (comptes de connexion compris) et liste des fichiers, réservés au serveur. Utilisé par la fonction `export-sauvegarde` et la tâche GitHub de sauvegarde hebdomadaire (voir `outils/sauvegarde`). | Appliqué le 29/11/2026, première sauvegarde réussie |
 | 56 — La double authentification | Fonctions du second facteur : qui le doit (DA, administrateurs de la plateforme), contrôle `verifier_second_facteur` exécuté avant chaque requête. Sans effet tant que 56b n'est pas exécuté. | Appliqué le 29/11/2026, contrôles OK |
-| 56b — Activer la double authentification | Branche le contrôle avant chaque requête (`pgrst.db_pre_request`) et l'exige aussi sur le stockage. Marche arrière écrite en tête du script. | **À appliquer en dernier**, après 57, la publication et un premier code reçu par courriel. |
-| 57 — Le second facteur par courriel | Remplace l'application d'authentification (décision du 01/12/2026) : code à 6 chiffres envoyé à l'adresse du compte, 10 min, 5 essais, 1 par minute ; valide la session de connexion 24 h. Le contrôle avant chaque requête et le stockage acceptent une session ainsi validée. | **À appliquer avant la fusion de l'application.** |
+| 56b — Activer la double authentification | Branche le contrôle avant chaque requête (`pgrst.db_pre_request`) et l'exige aussi sur le stockage. Marche arrière écrite en tête du script. | Appliqué le 01/12/2026 : le second facteur est obligatoire |
+| 57 — Le second facteur par courriel | Remplace l'application d'authentification (décision du 01/12/2026) : code à 6 chiffres envoyé à l'adresse du compte, 10 min, 5 essais, 1 par minute ; valide la session de connexion 24 h. Le contrôle avant chaque requête et le stockage acceptent une session ainsi validée. | Appliqué le 01/12/2026, contrôles OK |
 
 ---
 
@@ -38,13 +39,13 @@ Pourquoi ce dossier existe : entre septembre et novembre 2026, cette couche a é
 Cela peut servir après une restauration depuis une sauvegarde antérieure au 26/11/2026, ou sur un nouveau projet.
 
 1. Appliquez les migrations de `supabase/migrations` : ce sont les tables.
-2. Dans l'éditeur SQL de Supabase, exécutez **`etat-de-reference-2026-11-26.sql` en entier**.
+2. Dans l'éditeur SQL de Supabase, exécutez **le fichier `etat-de-reference-*.sql` le plus récent, en entier**.
    - Il remplace les fonctions, recrée les règles d'accès et les déclencheurs, remet les droits à plat, puis ajoute les contraintes et index qui manquent.
    - Une erreur « relation does not exist » signale une table absente : la migration correspondante manque.
 3. Exécutez `outils/verifier-l-etat-des-scripts.sql` et vérifiez que tout est « OK ».
 4. Faites un essai à la main : connectez-vous avec un compte de chaque grade et vérifiez ce qu'il voit.
 
-Si la sauvegarde restaurée est **postérieure** au 26/11/2026, elle contient déjà la couche de sécurité. Ne rejouez pas ce fichier, qui pourrait écraser des règles plus récentes.
+Si la sauvegarde restaurée est **postérieure** à la date du fichier de référence le plus récent, elle contient déjà la couche de sécurité. Ne rejouez pas ce fichier, qui pourrait écraser des règles plus récentes.
 
 ---
 
