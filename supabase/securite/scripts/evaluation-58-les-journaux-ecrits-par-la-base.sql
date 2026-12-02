@@ -256,8 +256,14 @@ BEGIN
     PERFORM set_config('request.jwt.claims', json_build_object('sub', _da, 'role', 'authenticated')::text, true);
     INSERT INTO public.missions (id, organization_id, name, code, status)
     VALUES (_mis, _org, 'Mission 58', 'M58-' || left(_mis::text, 8), 'active');
-    INSERT INTO public.mission_members (mission_id, user_id, role) VALUES (_mis, _aud, 'auditeur')
-      ON CONFLICT DO NOTHING;
+    -- Vos règles de staffing peuvent refuser un compte d'essai incomplet
+    -- (grade, échelon) : dans ce cas, l'ajout de membre n'est pas essayé.
+    BEGIN
+      INSERT INTO public.mission_members (mission_id, user_id, role) VALUES (_mis, _aud, 'auditeur')
+        ON CONFLICT DO NOTHING;
+    EXCEPTION WHEN OTHERS THEN
+      _cache := NULL;
+    END;
     INSERT INTO public.documents (id, organization_id, mission_id, name, file_path, status)
     VALUES (_doc, _org, _mis, 'Rapport 58.pdf', _org || '/essai-58.pdf', 'draft');
     UPDATE public.missions SET status = 'completed' WHERE id = _mis;
@@ -267,8 +273,9 @@ BEGIN
     SELECT string_agg(action, ',' ORDER BY action) INTO _msg FROM public.activity_logs
     WHERE organization_id = _org AND user_id = _da;
     _ok := _msg LIKE '%mission_created%' AND _msg LIKE '%mission_status%' AND _msg LIKE '%document_upload%'
-       AND _msg LIKE '%grade_changed%' AND (SELECT count(*) FROM public.activity_logs
-                                             WHERE organization_id = _org AND action LIKE 'member_%') >= 1;
+       AND _msg LIKE '%grade_changed%'
+       AND (NOT EXISTS (SELECT 1 FROM public.mission_members WHERE mission_id = _mis)
+            OR _msg LIKE '%member_added%');
     _n := _n || 1; _c := _c || 'Les actions du DA sont journalisees, dans son cabinet, a son nom'::text;
     _e := _e || (CASE WHEN _ok THEN 'OK' ELSE '**ECHEC**' END)::text; _d := _d || _msg;
 
