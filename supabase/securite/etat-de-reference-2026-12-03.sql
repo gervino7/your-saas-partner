@@ -1,21 +1,21 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 --  MISSION-DGC · ÉTAT DE RÉFÉRENCE DE LA COUCHE DE SÉCURITÉ
---  Photographie de la base de production du 3 décembre 2026
+--  Photographie de la base de production du 3 décembre 2026 (après le script 61)
 -- ═══════════════════════════════════════════════════════════════════════════
 --
 --  CE QUE C'EST
 --  ------------
 --  Toutes les fonctions, règles d'accès (RLS), déclencheurs, droits,
 --  contraintes et index uniques du schéma public, tels qu'ils étaient en
---  production le 3 décembre 2026, après les scripts de durcissement 09 à 60
+--  production le 3 décembre 2026, après les scripts de durcissement 09 à 61
 --  (dont 56b). Produit par supabase/securite/outils/exporter-la-couche-de-securite.sql
 --  à partir de la base elle-même : c'est l'état réel, pas l'historique des scripts.
 --
---  Par rapport au 02/12/2026 (scripts 58 à 60) : 20 objets nouveaux (journal
---  d'activité écrit par 10 déclencheurs, limites de requêtes, cabinet d'archive) ;
---  la règle activity_logs_insert a disparu (plus d'écriture directe dans le
---  journal) ; droits fermés en écriture sur activity_logs et
---  document_access_log ; suppression de compte réécrite (script 60).
+--  Par rapport au 02/12/2026 (scripts 58 à 61) : journal d'activité écrit par
+--  la base, limites de requêtes, cabinet d'archive et suppression de compte
+--  réécrite ; portail client fermé (script 61 : plus aucun compte client
+--  reconnu, tables et fonctions du portail fermées aux comptes). Ce qui a été
+--  retiré en production est effacé explicitement en section 11.
 --
 --  HORS DU SCHÉMA PUBLIC (repris à la fin, section 10) : le contrôle exécuté
 --  avant chaque requête (pgrst.db_pre_request) et la règle du stockage qui
@@ -35,7 +35,7 @@ SET check_function_bodies = off;   -- les fonctions se citent entre elles
 
 
 -- ═══════════════════════════════════════════════════════════════════════════
---  1. FONCTIONS (281)
+--  1. FONCTIONS (280)
 --  Remplacées à l'identique.
 -- ═══════════════════════════════════════════════════════════════════════════
 
@@ -1486,8 +1486,8 @@ CREATE OR REPLACE FUNCTION public.current_portal_client()
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-  SELECT pu.client_id FROM public.portal_users pu
-  WHERE pu.id = auth.uid() AND pu.is_active;
+  -- SCRIPT 61 : le portail client est fermé, plus aucun compte client n'est reconnu.
+  SELECT NULL::uuid;
 $function$
 ;
 
@@ -2675,55 +2675,6 @@ BEGIN
       ) ORDER BY pi.invited_at DESC)
       FROM portal_invitations pi
       WHERE pi.client_id = _client_id AND pi.status = 'pending'
-    ), '[]'::jsonb)
-  );
-END;
-$function$
-;
-
--- get_client_shared_documents(_client_id uuid)
-CREATE OR REPLACE FUNCTION public.get_client_shared_documents(_client_id uuid)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-DECLARE
-  _org uuid;
-  _client_org uuid;
-BEGIN
-  SELECT p.organization_id INTO _org FROM profiles p WHERE p.id = auth.uid();
-  SELECT c.organization_id INTO _client_org FROM clients c WHERE c.id = _client_id;
-
-  IF _client_org IS DISTINCT FROM _org THEN
-    RAISE EXCEPTION 'Accès refusé';
-  END IF;
-
-  RETURN jsonb_build_object(
-    'shared', COALESCE((
-      SELECT jsonb_agg(jsonb_build_object(
-        'id', pd.id, 'title', pd.title, 'description', pd.description,
-        'category', pd.category, 'file_name', pd.file_name, 'file_path', pd.file_path,
-        'file_size', pd.file_size, 'uploaded_at', pd.uploaded_at,
-        'uploaded_by', pr.full_name,
-        'first_downloaded_at', pd.first_downloaded_at,
-        'download_count', pd.download_count,
-        'is_available', pd.is_available
-      ) ORDER BY pd.uploaded_at DESC)
-      FROM portal_documents pd
-      LEFT JOIN profiles pr ON pr.id = pd.uploaded_by_staff
-      WHERE pd.client_id = _client_id AND pd.direction = 'to_client'
-    ), '[]'::jsonb),
-    'received', COALESCE((
-      SELECT jsonb_agg(jsonb_build_object(
-        'id', pd.id, 'title', pd.title, 'category', pd.category,
-        'file_name', pd.file_name, 'file_path', pd.file_path,
-        'file_size', pd.file_size, 'uploaded_at', pd.uploaded_at,
-        'uploaded_by', pu.full_name, 'uploaded_by_email', pu.email
-      ) ORDER BY pd.uploaded_at DESC)
-      FROM portal_documents pd
-      LEFT JOIN portal_users pu ON pu.id = pd.uploaded_by_client
-      WHERE pd.client_id = _client_id AND pd.direction = 'from_client'
     ), '[]'::jsonb)
   );
 END;
@@ -4400,8 +4351,8 @@ CREATE OR REPLACE FUNCTION public.is_portal_user()
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-  SELECT EXISTS (SELECT 1 FROM public.portal_users pu
-                 WHERE pu.id = auth.uid() AND pu.is_active);
+  -- SCRIPT 61 : le portail client est fermé.
+  SELECT false;
 $function$
 ;
 
@@ -13179,7 +13130,7 @@ ALTER TABLE public.workspace_files ENABLE ROW LEVEL SECURITY;
 
 
 -- ═══════════════════════════════════════════════════════════════════════════
---  3. RÈGLES D'ACCÈS (POLICIES) (288)
+--  3. RÈGLES D'ACCÈS (POLICIES) (278)
 --  Effacées puis recréées à l'identique.
 -- ═══════════════════════════════════════════════════════════════════════════
 
@@ -13380,36 +13331,6 @@ CREATE POLICY cliobl_write ON public.client_obligations AS PERMISSIVE FOR ALL TO
   WITH CHECK ((( SELECT p.grade_level
    FROM profiles p
   WHERE (p.id = auth.uid())) <= 3));
-
--- client_portal_tokens / portal_tokens_delete
-DROP POLICY IF EXISTS portal_tokens_delete ON public.client_portal_tokens;
-CREATE POLICY portal_tokens_delete ON public.client_portal_tokens AS PERMISSIVE FOR DELETE TO public
-  USING (((client_id IN ( SELECT clients.id
-   FROM clients
-  WHERE (clients.organization_id = get_user_organization_id(auth.uid())))) AND (( SELECT profiles.grade_level
-   FROM profiles
-  WHERE (profiles.id = auth.uid())) <= 2)));
-
--- client_portal_tokens / portal_tokens_insert
-DROP POLICY IF EXISTS portal_tokens_insert ON public.client_portal_tokens;
-CREATE POLICY portal_tokens_insert ON public.client_portal_tokens AS PERMISSIVE FOR INSERT TO public
-  WITH CHECK ((created_by = auth.uid()));
-
--- client_portal_tokens / portal_tokens_select
-DROP POLICY IF EXISTS portal_tokens_select ON public.client_portal_tokens;
-CREATE POLICY portal_tokens_select ON public.client_portal_tokens AS PERMISSIVE FOR SELECT TO public
-  USING (((is_active = true) AND (expires_at > now()) AND ((client_id IN ( SELECT clients.id
-   FROM clients
-  WHERE (clients.organization_id = get_user_organization_id(auth.uid())))) OR (( SELECT profiles.grade_level
-   FROM profiles
-  WHERE (profiles.id = auth.uid())) <= 3))));
-
--- client_portal_tokens / portal_tokens_update
-DROP POLICY IF EXISTS portal_tokens_update ON public.client_portal_tokens;
-CREATE POLICY portal_tokens_update ON public.client_portal_tokens AS PERMISSIVE FOR UPDATE TO public
-  USING ((client_id IN ( SELECT clients.id
-   FROM clients
-  WHERE (clients.organization_id = get_user_organization_id(auth.uid())))));
 
 -- client_surveys / surveys_insert
 DROP POLICY IF EXISTS surveys_insert ON public.client_surveys;
@@ -14708,16 +14629,6 @@ CREATE POLICY pal_staff_select ON public.portal_access_log AS PERMISSIVE FOR SEL
    FROM profiles p
   WHERE (p.id = auth.uid())) <= 3)));
 
--- portal_documents / pdocs_client_insert
-DROP POLICY IF EXISTS pdocs_client_insert ON public.portal_documents;
-CREATE POLICY pdocs_client_insert ON public.portal_documents AS PERMISSIVE FOR INSERT TO authenticated
-  WITH CHECK (((client_id = current_portal_client()) AND (direction = 'from_client'::text)));
-
--- portal_documents / pdocs_client_select
-DROP POLICY IF EXISTS pdocs_client_select ON public.portal_documents;
-CREATE POLICY pdocs_client_select ON public.portal_documents AS PERMISSIVE FOR SELECT TO authenticated
-  USING (((client_id = current_portal_client()) AND ((direction = 'from_client'::text) OR (is_available = true))));
-
 -- portal_documents / pdocs_staff_insert
 DROP POLICY IF EXISTS pdocs_staff_insert ON public.portal_documents;
 CREATE POLICY pdocs_staff_insert ON public.portal_documents AS PERMISSIVE FOR INSERT TO authenticated
@@ -14741,45 +14652,6 @@ CREATE POLICY pdocs_staff_update ON public.portal_documents AS PERMISSIVE FOR UP
   WITH CHECK ((organization_id = ( SELECT p.organization_id
    FROM profiles p
   WHERE (p.id = auth.uid()))));
-
--- portal_invitations / pinv_staff
-DROP POLICY IF EXISTS pinv_staff ON public.portal_invitations;
-CREATE POLICY pinv_staff ON public.portal_invitations AS PERMISSIVE FOR ALL TO authenticated
-  USING (((organization_id = ( SELECT p.organization_id
-   FROM profiles p
-  WHERE (p.id = auth.uid()))) AND (( SELECT p.grade_level
-   FROM profiles p
-  WHERE (p.id = auth.uid())) <= 3)))
-  WITH CHECK (((organization_id = ( SELECT p.organization_id
-   FROM profiles p
-  WHERE (p.id = auth.uid()))) AND (( SELECT p.grade_level
-   FROM profiles p
-  WHERE (p.id = auth.uid())) <= 3)));
-
--- portal_users / portal_users_self
-DROP POLICY IF EXISTS portal_users_self ON public.portal_users;
-CREATE POLICY portal_users_self ON public.portal_users AS PERMISSIVE FOR SELECT TO authenticated
-  USING ((id = auth.uid()));
-
--- portal_users / portal_users_self_update
-DROP POLICY IF EXISTS portal_users_self_update ON public.portal_users;
-CREATE POLICY portal_users_self_update ON public.portal_users AS PERMISSIVE FOR UPDATE TO authenticated
-  USING ((id = auth.uid()))
-  WITH CHECK (((id = auth.uid()) AND (is_active = true)));
-
--- portal_users / portal_users_staff
-DROP POLICY IF EXISTS portal_users_staff ON public.portal_users;
-CREATE POLICY portal_users_staff ON public.portal_users AS PERMISSIVE FOR ALL TO authenticated
-  USING (((organization_id = ( SELECT p.organization_id
-   FROM profiles p
-  WHERE (p.id = auth.uid()))) AND (( SELECT p.grade_level
-   FROM profiles p
-  WHERE (p.id = auth.uid())) <= 3)))
-  WITH CHECK (((organization_id = ( SELECT p.organization_id
-   FROM profiles p
-  WHERE (p.id = auth.uid()))) AND (( SELECT p.grade_level
-   FROM profiles p
-  WHERE (p.id = auth.uid())) <= 3)));
 
 -- profiles / profiles_admin_delete
 DROP POLICY IF EXISTS profiles_admin_delete ON public.profiles;
@@ -15698,8 +15570,6 @@ GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.cl
 
 -- client_portal_tokens
 REVOKE ALL ON public.client_portal_tokens FROM anon, authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.client_portal_tokens TO anon;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.client_portal_tokens TO authenticated;
 
 -- client_surveys
 REVOKE ALL ON public.client_surveys FROM anon, authenticated;
@@ -15995,23 +15865,15 @@ GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.pl
 
 -- portal_access_log
 REVOKE ALL ON public.portal_access_log FROM anon, authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.portal_access_log TO anon;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.portal_access_log TO authenticated;
 
 -- portal_documents
 REVOKE ALL ON public.portal_documents FROM anon, authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.portal_documents TO anon;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.portal_documents TO authenticated;
 
 -- portal_invitations
 REVOKE ALL ON public.portal_invitations FROM anon, authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.portal_invitations TO anon;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.portal_invitations TO authenticated;
 
 -- portal_users
 REVOKE ALL ON public.portal_users FROM anon, authenticated;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.portal_users TO anon;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.portal_users TO authenticated;
 
 -- profiles
 REVOKE ALL ON public.profiles FROM anon, authenticated;
@@ -16113,7 +15975,7 @@ GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON public.wo
 
 
 -- ═══════════════════════════════════════════════════════════════════════════
---  6. DROITS SUR LES FONCTIONS (281)
+--  6. DROITS SUR LES FONCTIONS (280)
 --  Remis à plat pour anon, authenticated et service_role.
 -- ═══════════════════════════════════════════════════════════════════════════
 
@@ -16304,7 +16166,6 @@ GRANT EXECUTE ON FUNCTION public.create_organization_for_current_user(_name text
 
 -- create_portal_invitation(_client_id uuid, _email text, _full_name text)
 REVOKE ALL ON FUNCTION public.create_portal_invitation(_client_id uuid, _email text, _full_name text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_portal_invitation(_client_id uuid, _email text, _full_name text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.create_portal_invitation(_client_id uuid, _email text, _full_name text) TO service_role;
 
 -- create_project_with_members(_mission_id uuid, _name text, _description text, _lead_id uuid, _budget_allocated numeric, _start_date date, _end_date date)
@@ -16319,7 +16180,6 @@ GRANT EXECUTE ON FUNCTION public.creer_les_dossiers_de_mission(_mission_id uuid)
 
 -- current_portal_client()
 REVOKE ALL ON FUNCTION public.current_portal_client() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.current_portal_client() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.current_portal_client() TO service_role;
 
 -- decide_evaluation_arbitration(_evaluation_id uuid, _decision text, _comment text, _revised_score numeric)
@@ -16456,7 +16316,6 @@ GRANT EXECUTE ON FUNCTION public.exercice_label_dossier(_dossier_id uuid, _exerc
 
 -- expire_portal_invitations()
 REVOKE ALL ON FUNCTION public.expire_portal_invitations() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.expire_portal_invitations() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.expire_portal_invitations() TO service_role;
 
 -- fiscal_exercice(_d date, _org uuid)
@@ -16501,13 +16360,7 @@ GRANT EXECUTE ON FUNCTION public.get_client_dossiers() TO service_role;
 
 -- get_client_portal_access(_client_id uuid)
 REVOKE ALL ON FUNCTION public.get_client_portal_access(_client_id uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.get_client_portal_access(_client_id uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_client_portal_access(_client_id uuid) TO service_role;
-
--- get_client_shared_documents(_client_id uuid)
-REVOKE ALL ON FUNCTION public.get_client_shared_documents(_client_id uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.get_client_shared_documents(_client_id uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.get_client_shared_documents(_client_id uuid) TO service_role;
 
 -- get_deposits_inbox(_only_mine boolean)
 REVOKE ALL ON FUNCTION public.get_deposits_inbox(_only_mine boolean) FROM PUBLIC, anon, authenticated;
@@ -16703,7 +16556,6 @@ GRANT EXECUTE ON FUNCTION public.is_platform_admin(_min_role text) TO service_ro
 
 -- is_portal_user()
 REVOKE ALL ON FUNCTION public.is_portal_user() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.is_portal_user() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_portal_user() TO service_role;
 
 -- journal_inalterable()
@@ -16979,47 +16831,38 @@ GRANT EXECUTE ON FUNCTION public.portal_accept_invitation(_token text, _auth_use
 
 -- portal_dashboard()
 REVOKE ALL ON FUNCTION public.portal_dashboard() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.portal_dashboard() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.portal_dashboard() TO service_role;
 
 -- portal_deposit_document(_obligation_document_id uuid, _file_path text, _file_name text)
 REVOKE ALL ON FUNCTION public.portal_deposit_document(_obligation_document_id uuid, _file_path text, _file_name text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.portal_deposit_document(_obligation_document_id uuid, _file_path text, _file_name text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.portal_deposit_document(_obligation_document_id uuid, _file_path text, _file_name text) TO service_role;
 
 -- portal_mark_downloaded(_document_id uuid)
 REVOKE ALL ON FUNCTION public.portal_mark_downloaded(_document_id uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.portal_mark_downloaded(_document_id uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.portal_mark_downloaded(_document_id uuid) TO service_role;
 
 -- portal_my_documents()
 REVOKE ALL ON FUNCTION public.portal_my_documents() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.portal_my_documents() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.portal_my_documents() TO service_role;
 
 -- portal_my_invoices()
 REVOKE ALL ON FUNCTION public.portal_my_invoices() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.portal_my_invoices() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.portal_my_invoices() TO service_role;
 
 -- portal_my_meetings()
 REVOKE ALL ON FUNCTION public.portal_my_meetings() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.portal_my_meetings() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.portal_my_meetings() TO service_role;
 
 -- portal_my_obligations()
 REVOKE ALL ON FUNCTION public.portal_my_obligations() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.portal_my_obligations() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.portal_my_obligations() TO service_role;
 
 -- portal_obligation_documents(_period_id uuid)
 REVOKE ALL ON FUNCTION public.portal_obligation_documents(_period_id uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.portal_obligation_documents(_period_id uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.portal_obligation_documents(_period_id uuid) TO service_role;
 
 -- portal_toggle_access(_portal_user_id uuid, _activate boolean, _reason text)
 REVOKE ALL ON FUNCTION public.portal_toggle_access(_portal_user_id uuid, _activate boolean, _reason text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.portal_toggle_access(_portal_user_id uuid, _activate boolean, _reason text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.portal_toggle_access(_portal_user_id uuid, _activate boolean, _reason text) TO service_role;
 
 -- portal_validate_invitation(_token text)
@@ -17028,7 +16871,6 @@ GRANT EXECUTE ON FUNCTION public.portal_validate_invitation(_token text) TO serv
 
 -- portal_withdraw_document(_document_id uuid, _restore boolean)
 REVOKE ALL ON FUNCTION public.portal_withdraw_document(_document_id uuid, _restore boolean) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.portal_withdraw_document(_document_id uuid, _restore boolean) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.portal_withdraw_document(_document_id uuid, _restore boolean) TO service_role;
 
 -- prepare_mission_before_insert()
@@ -18708,13 +18550,28 @@ CREATE POLICY "second_facteur_stockage" ON storage.objects
 --   END
 
 -- ═══════════════════════════════════════════════════════════════════════════
---  11. OBJETS RETIRÉS DEPUIS LA PHOTOGRAPHIE PRÉCÉDENTE
+--  11. OBJETS RETIRÉS DEPUIS LA PHOTOGRAPHIE DU 02/12/2026
 --  Les sections 1 à 8 remplacent et ajoutent, elles n'effacent rien. Ce qui a
 --  été retiré en production doit donc l'être ici, sur une base plus ancienne.
 -- ═══════════════════════════════════════════════════════════════════════════
 
 -- Script 58 : plus aucune écriture directe dans le fil d'activité.
 DROP POLICY IF EXISTS activity_logs_insert ON public.activity_logs;
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.activity_logs FROM anon, authenticated;
+
+-- Script 61 : le portail client est fermé.
+DROP POLICY IF EXISTS portal_tokens_select ON public.client_portal_tokens;
+DROP POLICY IF EXISTS portal_tokens_insert ON public.client_portal_tokens;
+DROP POLICY IF EXISTS portal_tokens_update ON public.client_portal_tokens;
+DROP POLICY IF EXISTS portal_tokens_delete ON public.client_portal_tokens;
+DROP POLICY IF EXISTS pdocs_client_insert ON public.portal_documents;
+DROP POLICY IF EXISTS pdocs_client_select ON public.portal_documents;
+DROP POLICY IF EXISTS pinv_staff ON public.portal_invitations;
+DROP POLICY IF EXISTS portal_users_self ON public.portal_users;
+DROP POLICY IF EXISTS portal_users_self_update ON public.portal_users;
+DROP POLICY IF EXISTS portal_users_staff ON public.portal_users;
+DROP POLICY IF EXISTS portal_shared_client        ON storage.objects;
+DROP POLICY IF EXISTS portal_shared_client_upload ON storage.objects;
+DROP FUNCTION IF EXISTS public.get_client_shared_documents(uuid);
+UPDATE public.portal_users SET is_active = false WHERE is_active;
 
 RESET check_function_bodies;
