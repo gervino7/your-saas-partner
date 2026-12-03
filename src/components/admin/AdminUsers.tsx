@@ -17,6 +17,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Search, UserPlus, Pencil, Trash2, AlertCircle, LineChart, TrendingUp, KeyRound } from 'lucide-react';
 import ExportMenu from '@/components/common/ExportMenu';
 import AjoutDirectDialog from '@/components/admin/AjoutDirectDialog';
+import ComptesSupprimes from '@/components/admin/ComptesSupprimes';
+import { Textarea } from '@/components/ui/textarea';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useOrganizationUsers } from '@/hooks/useMissions';
@@ -66,6 +68,20 @@ export default function AdminUsers() {
       return data === true;
     },
   });
+  const [motifSuppression, setMotifSuppression] = useState('');
+  // Qui peut-on supprimer ? La base répond, compte par compte (script 60).
+  const { data: supprimables = new Set<string>() } = useQuery({
+    queryKey: ['peut_supprimer_compte', users.map((u: any) => u.id).join(',')],
+    enabled: users.length > 0,
+    queryFn: async () => {
+      const ok = new Set<string>();
+      await Promise.all(users.map(async (u: any) => {
+        const { data } = await supabase.rpc('peut_supprimer_compte' as any, { _cible: u.id });
+        if (data === true) ok.add(u.id);
+      }));
+      return ok;
+    },
+  });
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteGrade, setInviteGrade] = useState<Grade>('AUD');
 
@@ -102,7 +118,7 @@ export default function AdminUsers() {
 
   const handleConfirmDelete = () => {
     if (!deleteTarget) return;
-    deleteUser.mutate(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) });
+    deleteUser.mutate({ userId: deleteTarget.id, motif: motifSuppression }, { onSuccess: () => { setDeleteTarget(null); setMotifSuppression(''); } });
   };
 
   const handleInvite = () => {
@@ -176,7 +192,7 @@ export default function AdminUsers() {
                         <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleOpenEdit(u)} title="Modifier">
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
-                        {u.id !== currentUserId && (
+                        {u.id !== currentUserId && supprimables.has(u.id) && (
                           <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => setDeleteTarget({ id: u.id, name: u.full_name })} title="Supprimer">
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -190,6 +206,8 @@ export default function AdminUsers() {
           </Table>
         </CardContent>
       </Card>
+
+      <ComptesSupprimes organizationId={orgId} />
 
       {/* Edit Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
@@ -226,15 +244,19 @@ export default function AdminUsers() {
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer l'utilisateur</AlertDialogTitle>
+            <AlertDialogTitle>Supprimer le compte</AlertDialogTitle>
             <AlertDialogDescription>
-              Êtes-vous sûr de vouloir supprimer <strong>{deleteTarget?.name}</strong> ? Cette action est irréversible et supprimera toutes les données associées à cet utilisateur.
+              <strong>{deleteTarget?.name}</strong> ne pourra plus se connecter et sortira du cabinet. Ses feuilles de temps, notes de frais, évaluations et documents sont conservés. La suppression est inscrite au journal des comptes supprimés.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="space-y-1">
+            <Label htmlFor="motif-suppression">Motif (facultatif)</Label>
+            <Textarea id="motif-suppression" value={motifSuppression} maxLength={500} onChange={(e) => setMotifSuppression(e.target.value)} placeholder="Départ du cabinet, compte créé par erreur…" />
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={deleteUser.isPending}>
-              {deleteUser.isPending ? 'Suppression...' : 'Supprimer'}
+              {deleteUser.isPending ? 'Suppression…' : 'Supprimer le compte'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
