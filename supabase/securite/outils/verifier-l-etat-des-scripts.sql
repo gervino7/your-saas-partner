@@ -80,11 +80,17 @@ FROM (VALUES
    NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage'
                 AND COALESCE(qual,'') ~ 'current_portal_client')),
 
-  ('evaluation-28',  'Le portail client est ferme en base',
-   NOT EXISTS (SELECT 1 FROM pg_tables WHERE schemaname='public' AND tablename='portal_users')),
-
-  ('evaluation-29',  'Le metier est detache du portail',
-   to_regprocedure('public.rattacher_piece_a_obligation(uuid,text,text,text,text)') IS NOT NULL),
+  -- Les anciens scripts 28 et 29 (supprimer le portail client) sont remplacés
+  -- par le script 61, qui le ferme en gardant les pièces déposées.
+  ('evaluation-61',  'Le portail client est ferme (comptes, tables, fonctions)',
+   COALESCE((SELECT prosrc FROM pg_proc WHERE proname='current_portal_client' LIMIT 1), '') ~ 'NULL::uuid'
+   AND NOT EXISTS (SELECT 1 FROM public.portal_users WHERE is_active)
+   AND NOT has_table_privilege('authenticated','public.client_portal_tokens','SELECT')
+   AND NOT has_table_privilege('authenticated','public.portal_users','INSERT')
+   AND NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+                    WHERE n.nspname='public' AND p.proname ILIKE '%portal%'
+                      AND p.prorettype <> 'trigger'::regtype
+                      AND has_function_privilege('authenticated', p.oid, 'EXECUTE'))),
 
   ('evaluation-50',  'Seuls DA, DM et administrateur invitent ; invitation liee a l''adresse',
    to_regprocedure('public.peut_inviter(uuid,text)') IS NOT NULL
