@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { codeErreurFonction } from '@/lib/fonctionErreur';
 import { updateByIdOrFail } from '@/lib/safeUpdate';
 import { useAuthStore } from '@/stores/authStore';
 import { toast } from 'sonner';
@@ -291,18 +292,27 @@ export function useUpdateUserProfile() {
 export function useDeleteUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (userId: string) => {
-      const { data, error } = await supabase.functions.invoke('delete-user', {
-        body: { userId },
+    mutationFn: async ({ userId, motif }: { userId: string; motif?: string }) => {
+      const { error } = await supabase.functions.invoke('delete-user', {
+        body: { userId, motif: motif?.trim() || null },
       });
-      if (error) throw new Error(error.message);
-      if (data?.error) throw new Error(data.error);
+      if (error) {
+        const { code } = await codeErreurFonction(error);
+        const messages: Record<string, string> = {
+          interdit: 'Vous ne pouvez pas supprimer ce compte.',
+          second_facteur_requis: 'Confirmez d’abord votre connexion par le code reçu par courriel.',
+          suppression_partielle: "Le compte est retiré du cabinet, mais son blocage n'a pas abouti : réessayez ou prévenez l'administrateur de la plateforme.",
+        };
+        throw new Error(messages[code] ?? "La suppression n'a pas abouti.");
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['org-users'] });
-      toast.success('Utilisateur supprimé');
+      qc.invalidateQueries({ queryKey: ['journal_des_suppressions'] });
+      qc.invalidateQueries({ queryKey: ['peut_supprimer_compte'] });
+      toast.success('Compte supprimé. Son historique est conservé.');
     },
-    onError: (e: Error) => toast.error(`Erreur : ${e.message}`),
+    onError: (e: Error) => toast.error(e.message),
   });
 }
 

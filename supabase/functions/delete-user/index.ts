@@ -1,131 +1,71 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Supprimer un compte (scripts 53 et 60, constat E-07).
+//
+// Qui : le DA dans son cabinet sur un grade inférieur au sien ;
+// l'administrateur de la plateforme partout (lui seul retire un DA). La règle
+// est en base (peut_supprimer_compte / supprimer_compte) : rien n'est décidé ici.
+//
+// Effet : la fiche part au cabinet d'archive « Comptes supprimés » avec son
+// historique ; rattachements et données personnelles effacés ; le compte de
+// connexion est bloqué et son adresse libérée ; la suppression est inscrite au
+// journal inaltérable.
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.3";
+import { corsFor, jsonResponse } from "../_shared/strict-cors.ts";
 import { secondFacteurValide } from "../_shared/second-facteur.ts";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': 'https://mamission.abodje.com',
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsFor(req) });
+  if (req.method !== "POST") return jsonResponse(req, 405, { error: "methode" });
 
+  const url = Deno.env.get("SUPABASE_URL")!;
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) return jsonResponse(req, 401, { error: "non_authentifie" });
 
-    const authHeader = req.headers.get("Authorization")!;
-    const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!);
-    const { data: { user: caller }, error: authError } = await anonClient.auth.getUser(
-      authHeader.replace("Bearer ", "")
-    );
-    if (authError || !caller) {
-      return new Response(JSON.stringify({ error: "Non autorisé" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Double authentification : une session de DA non validée ne supprime rien.
-    if (!(await secondFacteurValide(authHeader))) {
-      return new Response(JSON.stringify({ error: "second_facteur_requis" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
-    const { data: callerProfile } = await adminClient
-      .from("profiles")
-      .select("grade_level, organization_id")
-      .eq("id", caller.id)
-      .single();
-
-    if (!callerProfile || callerProfile.grade_level > 2) {
-      return new Response(JSON.stringify({ error: "Accès refusé" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const { userId } = await req.json();
-    if (!userId) {
-      return new Response(JSON.stringify({ error: "userId requis" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    if (userId === caller.id) {
-      return new Response(JSON.stringify({ error: "Vous ne pouvez pas supprimer votre propre compte" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const { data: targetProfile } = await adminClient
-      .from("profiles")
-      .select("organization_id")
-      .eq("id", userId)
-      .single();
-
-    if (!targetProfile || targetProfile.organization_id !== callerProfile.organization_id) {
-      return new Response(JSON.stringify({ error: "Utilisateur introuvable" }), {
-        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Delete all related records before deleting the profile
-    // Order matters: delete child references first
-    const relatedTables = [
-      { table: "task_assignments", column: "user_id" },
-      { table: "task_assignments", column: "assigned_by" },
-      { table: "task_submissions", column: "submitted_by" },
-      { table: "task_submissions", column: "reviewed_by" },
-      { table: "mission_members", column: "user_id" },
-      { table: "project_members", column: "user_id" },
-      { table: "committee_members", column: "user_id" },
-      { table: "conversation_members", column: "user_id" },
-      { table: "meeting_participants", column: "user_id" },
-      { table: "document_shares", column: "shared_with" },
-      { table: "document_shares", column: "shared_by" },
-      { table: "document_access_log", column: "user_id" },
-      { table: "mailing_group_recipients", column: "user_id" },
-      { table: "timesheets", column: "user_id" },
-      { table: "notifications", column: "user_id" },
-      { table: "notes", column: "user_id" },
-      { table: "performance_reviews", column: "user_id" },
-      { table: "performance_reviews", column: "reviewer_id" },
-      { table: "user_roles", column: "user_id" },
-      { table: "user_sessions", column: "user_id" },
-    ];
-
-    for (const { table, column } of relatedTables) {
-      const { error } = await adminClient.from(table).delete().eq(column, userId);
-      if (error) {
-        console.error(`Error deleting from ${table}.${column}:`, error.message);
-      }
-    }
-
-    // Now delete the profile
-    const { error: profileError } = await adminClient.from("profiles").delete().eq("id", userId);
-    if (profileError) {
-      console.error("Error deleting profile:", profileError.message);
-      return new Response(JSON.stringify({ error: profileError.message }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Finally delete the auth user
-    const { error: deleteError } = await adminClient.auth.admin.deleteUser(userId);
-    if (deleteError) {
-      return new Response(JSON.stringify({ error: deleteError.message }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    return new Response(JSON.stringify({ success: true }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    const user = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
     });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    const { data: u } = await user.auth.getUser();
+    const callerId = u?.user?.id;
+    if (!callerId) return jsonResponse(req, 401, { error: "non_authentifie" });
+    if (!(await secondFacteurValide(authHeader))) return jsonResponse(req, 403, { error: "second_facteur_requis" });
+
+    const body = await req.json().catch(() => ({}));
+    const cible = typeof body?.userId === "string" ? body.userId : "";
+    const motif = typeof body?.motif === "string" ? body.motif.slice(0, 500) : null;
+    if (!UUID.test(cible)) return jsonResponse(req, 400, { error: "donnees_invalides" });
+
+    // La règle, au nom de l'appelant
+    const { data: permis, error: errPermis } = await user.rpc("peut_supprimer_compte", { _cible: cible });
+    if (errPermis || permis !== true) return jsonResponse(req, 403, { error: "interdit" });
+
+    // La suppression, en une transaction (elle revérifie la règle)
+    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: res, error: errSuppr } = await admin.rpc("supprimer_compte", {
+      _cible: cible, _par: callerId, _motif: motif,
     });
+    if (errSuppr) {
+      if (String(errSuppr.message).includes("interdit")) return jsonResponse(req, 403, { error: "interdit" });
+      console.error("delete-user: supprimer_compte", errSuppr.code);
+      return jsonResponse(req, 500, { error: "erreur_interne" });
+    }
+
+    // Le compte de connexion : bloqué, adresse libérée (la fiche reste en archive)
+    const { error: errAuth } = await admin.auth.admin.updateUserById(cible, {
+      email: String((res as { email_archive?: string })?.email_archive),
+      email_confirm: true,
+      ban_duration: "876000h",
+    });
+    if (errAuth) {
+      console.error("delete-user: blocage du compte en échec");
+      return jsonResponse(req, 500, { error: "suppression_partielle" });
+    }
+
+    return jsonResponse(req, 200, { success: true });
+  } catch (_e) {
+    console.error("delete-user: erreur interne");
+    return jsonResponse(req, 500, { error: "erreur_interne" });
   }
 });
