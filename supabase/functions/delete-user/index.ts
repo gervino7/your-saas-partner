@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { secondFacteurValide } from "../_shared/second-facteur.ts";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  'Access-Control-Allow-Origin': 'https://mamission.abodje.com',
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 

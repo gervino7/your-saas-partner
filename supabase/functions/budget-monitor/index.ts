@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { secretValide } from '../_shared/limites.ts';
 
 // Machine-to-machine function: no browser CORS.
 const jsonHeaders = { "Content-Type": "application/json" };
@@ -14,7 +15,7 @@ Deno.serve(async (req) => {
       headers: jsonHeaders,
     });
   }
-  if (provided !== CRON_SECRET) {
+  if (!(await secretValide(provided, CRON_SECRET))) {
     console.warn("[cron] rejected call without valid secret");
     return new Response(JSON.stringify({ error: "Non autorisé" }), {
       status: 401,

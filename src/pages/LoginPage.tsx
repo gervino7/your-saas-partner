@@ -219,6 +219,7 @@ const LoginPage = () => {
             code === 'invitation_invalide' ? "Ce lien d'invitation est invalide, expiré ou déjà utilisé."
             : code === 'already_registered' ? 'Un compte existe déjà pour cette adresse. Connectez-vous.'
             : code === 'mot_de_passe_faible' ? `Règles non respectées : ${(payload?.regles ?? []).join(', ')}`
+            : code === 'trop_de_tentatives' ? 'Trop de tentatives. Réessayez dans une heure.'
             : "L'inscription n'a pas abouti. Réessayez ou contactez votre administrateur.";
           toast({ title: "Erreur d'inscription", description, variant: TOAST_ERROR });
           return;
