@@ -12,15 +12,16 @@ Pourquoi ce dossier existe : entre septembre et novembre 2026, cette couche a é
 
 | Fichier | Rôle |
 |---|---|
-| `etat-de-reference-2026-12-02.sql` | **La photographie en vigueur** de la production au 2 décembre 2026 : 277 fonctions, 91 tables sous RLS, 289 règles d'accès, 91 déclencheurs, les droits sur 97 tables et 277 fonctions, 134 contraintes, 12 index uniques, plus le contrôle de double authentification hors du schéma public (section 10). Rejouable sans dégât. |
-| `etat-de-reference-2026-11-26.sql` | La photographie précédente, gardée pour comparaison. |
+| `etat-de-reference-2026-12-03.sql` | **La photographie en vigueur** de la production au 3 décembre 2026, après les scripts 58 à 60 : 281 fonctions, 92 tables sous RLS, 288 règles d'accès, 101 déclencheurs, les droits sur 98 tables et 281 fonctions, 134 contraintes, 12 index uniques, le contrôle de double authentification hors du schéma public (section 10) et les objets retirés depuis la photographie précédente (section 11). Rejouable sans dégât. |
+| `etat-de-reference-2026-12-02.sql` | La photographie du 2 décembre 2026 (scripts 09 à 57), gardée pour comparaison. |
+| `etat-de-reference-2026-11-26.sql` | La photographie du 26 novembre 2026, gardée pour comparaison. |
 | `scripts/` | Les scripts récents, avec leurs essais, pour savoir **pourquoi** une règle existe. |
 | `outils/exporter-la-couche-de-securite.sql` | Produit une nouvelle photographie (lecture seule). |
 | `outils/verifier-l-etat-des-scripts.sql` | Vérifie, script par script, ce qui est en place. |
 
 ### Les scripts récents
 
-| Script | Ce qu'il pose | Statut au 26/11/2026 |
+| Script | Ce qu'il pose | Statut |
 |---|---|---|
 | 50 — Fermer les invitations | Seuls le DA (tout grade) et le DM (MGR et en dessous) de son cabinet, ou l'administrateur de la plateforme, invitent. L'invitation ne vaut que pour l'adresse invitée, et une seule fois. | Appliqué, contrôles OK |
 | 51 — Vous seul créez les cabinets | Seul l'administrateur de la plateforme crée un cabinet et invite son premier DA. Les quotas viennent de l'offre. | Appliqué, contrôles OK |
@@ -33,7 +34,7 @@ Pourquoi ce dossier existe : entre septembre et novembre 2026, cette couche a é
 | 57 — Le second facteur par courriel | Remplace l'application d'authentification (décision du 01/12/2026) : code à 6 chiffres envoyé à l'adresse du compte, 10 min, 5 essais, 1 par minute ; valide la session de connexion 24 h. Le contrôle avant chaque requête et le stockage acceptent une session ainsi validée. | Appliqué le 01/12/2026, contrôles OK |
 | 58 — Les journaux écrits par la base | Le fil d'activité est écrit par des déclencheurs sur 9 tables (missions, équipes, documents, invitations, budgets et taux sans montants, grades, validations de temps, administrateurs), plus aucune écriture directe ; le journal d'accès aux documents n'accepte que view/download sur un document visible, à l'heure du serveur. | Appliqué le 02/12/2026, contrôles OK |
 | 59 — Les limites de requêtes | limite_depassee(clé, maximum, fenêtre), réservée au serveur et atomique ; utilisée par « mot de passe oublié » (3/h par adresse, 10/h par IP) et l'inscription sur invitation (10/h par IP, 5/h par invitation). | Appliqué le 03/12/2026, contrôles OK |
-| 60 — Supprimer un compte, la fiche va à l'archive | La fiche supprimée part au cabinet d'archive « Comptes supprimés » (une fiche doit avoir un cabinet) : elle quitte toutes les listes, son historique reste. DA sur grade inférieur dans son cabinet ; administrateur de la plateforme partout ; propriétaire seul pour un administrateur. | **À appliquer avant la fusion de l'application.** |
+| 60 — Supprimer un compte, la fiche va à l'archive | La fiche supprimée part au cabinet d'archive « Comptes supprimés » (une fiche doit avoir un cabinet) : elle quitte toutes les listes, son historique reste. DA sur grade inférieur dans son cabinet ; administrateur de la plateforme partout ; propriétaire seul pour un administrateur. | Appliqué le 03/12/2026, contrôles OK, essai réel validé |
 
 ---
 
@@ -58,4 +59,5 @@ Si la sauvegarde restaurée est **postérieure** à la date du fichier de réfé
 
 1. Ajoutez le script dans `scripts/` et mettez à jour le tableau ci-dessus.
 2. Refaites la photographie : exécutez `outils/exporter-la-couche-de-securite.sql` en changeant la ligne `WHERE n.partie = 1` en 2, 3, etc. La colonne « sur » donne le nombre de parties. Téléchargez chaque partie en CSV, **sans l'ouvrir dans Excel**, puis faites-en un nouveau fichier `etat-de-reference-AAAA-MM-JJ.sql`.
-3. Gardez l'ancien fichier de référence tant que le nouveau n'a pas été vérifié.
+3. Comparez avec la photographie précédente. Ce qui a **disparu** en production (une règle retirée, une fonction supprimée) doit être effacé explicitement dans une section « Objets retirés » en fin de fichier : les autres sections remplacent et ajoutent, elles n'effacent rien.
+4. Gardez l'ancien fichier de référence tant que le nouveau n'a pas été vérifié.
