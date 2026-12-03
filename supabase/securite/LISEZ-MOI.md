@@ -35,6 +35,7 @@ Pourquoi ce dossier existe : entre septembre et novembre 2026, cette couche a é
 | 58 — Les journaux écrits par la base | Le fil d'activité est écrit par des déclencheurs sur 9 tables (missions, équipes, documents, invitations, budgets et taux sans montants, grades, validations de temps, administrateurs), plus aucune écriture directe ; le journal d'accès aux documents n'accepte que view/download sur un document visible, à l'heure du serveur. | Appliqué le 02/12/2026, contrôles OK |
 | 59 — Les limites de requêtes | limite_depassee(clé, maximum, fenêtre), réservée au serveur et atomique ; utilisée par « mot de passe oublié » (3/h par adresse, 10/h par IP) et l'inscription sur invitation (10/h par IP, 5/h par invitation). | Appliqué le 03/12/2026, contrôles OK |
 | 60 — Supprimer un compte, la fiche va à l'archive | La fiche supprimée part au cabinet d'archive « Comptes supprimés » (une fiche doit avoir un cabinet) : elle quitte toutes les listes, son historique reste. DA sur grade inférieur dans son cabinet ; administrateur de la plateforme partout ; propriétaire seul pour un administrateur. | Appliqué le 03/12/2026, contrôles OK, essai réel validé |
+| 61 — Fermer le portail client | Plus aucun compte client reconnu (le compte restant est désactivé, gardé) ; règles côté client, règles des jetons (lisibles d'un cabinet à l'autre) et règles du stockage côté client retirées ; les 5 tables et les fonctions du portail fermées aux comptes ; get_client_shared_documents supprimée (ancien script 32). Les pièces déposées restent lisibles dans « Dépôts ». Remplace les anciens scripts 28 et 29. | Appliqué le 03/12/2026, contrôles OK |
 
 ---
 
@@ -46,7 +47,7 @@ Cela peut servir après une restauration depuis une sauvegarde antérieure au 26
 2. Dans l'éditeur SQL de Supabase, exécutez **le fichier `etat-de-reference-*.sql` le plus récent, en entier**.
    - Il remplace les fonctions, recrée les règles d'accès et les déclencheurs, remet les droits à plat, puis ajoute les contraintes et index qui manquent.
    - Une erreur « relation does not exist » signale une table absente : la migration correspondante manque.
-3. Exécutez `outils/verifier-l-etat-des-scripts.sql` et vérifiez que chaque script, de 28 à 60, est « pose ».
+3. Exécutez `outils/verifier-l-etat-des-scripts.sql` et vérifiez que chaque script, de 28 à 60, est « pose » (28 et 29 sont remplacés par 61).
 4. Faites un essai à la main : connectez-vous avec un compte de chaque grade et vérifiez ce qu'il voit.
 
 Si la sauvegarde restaurée est **postérieure** à la date du fichier de référence le plus récent, elle contient déjà la couche de sécurité. Ne rejouez pas ce fichier, qui pourrait écraser des règles plus récentes.
