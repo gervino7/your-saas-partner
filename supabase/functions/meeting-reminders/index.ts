@@ -1,8 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendResend } from "../_shared/email-template.ts";
+import { secretValide } from '../_shared/limites.ts';
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  'Access-Control-Allow-Origin': 'https://mamission.abodje.com',
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
@@ -21,7 +22,7 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-  if (provided !== CRON_SECRET) {
+  if (!(await secretValide(provided, CRON_SECRET))) {
     console.warn("[cron] rejected call without valid secret");
     return new Response(JSON.stringify({ error: "Non autorisé" }), {
       status: 401,

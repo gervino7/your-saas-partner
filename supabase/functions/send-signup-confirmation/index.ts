@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { corsFor, jsonResponse } from '../_shared/strict-cors.ts';
+import { ipAppelant, limiteDepassee } from '../_shared/limites.ts';
 
 function reglesNonRespectees(pwd: string): string[] {
   const r: string[] = [];
@@ -23,6 +24,12 @@ Deno.serve(async (req) => {
     if (!token || !email || !password) return jsonResponse(req, 400, { error: 'invitation_invalide' });
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+
+    // Limites (script 59) : 10 tentatives par heure et par adresse IP, 5 par invitation.
+    if (await limiteDepassee(admin, `signup:ip:${ipAppelant(req)}`, 10, '1 hour')
+        || await limiteDepassee(admin, `signup:jeton:${token.slice(0, 64)}`, 5, '1 hour')) {
+      return jsonResponse(req, 429, { error: 'trop_de_tentatives' });
+    }
 
     const { data: inv, error: invErr } = await admin.rpc('invitation_utilisable', { _jeton: token, _email: email });
     if (invErr) console.error('invitation_utilisable failed', invErr.code);
