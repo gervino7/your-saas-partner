@@ -84,7 +84,75 @@ FROM (VALUES
    NOT EXISTS (SELECT 1 FROM pg_tables WHERE schemaname='public' AND tablename='portal_users')),
 
   ('evaluation-29',  'Le metier est detache du portail',
-   to_regprocedure('public.rattacher_piece_a_obligation(uuid,text,text,text,text)') IS NOT NULL)
+   to_regprocedure('public.rattacher_piece_a_obligation(uuid,text,text,text,text)') IS NOT NULL),
+
+  ('evaluation-50',  'Seuls DA, DM et administrateur invitent ; invitation liee a l''adresse',
+   to_regprocedure('public.peut_inviter(uuid,text)') IS NOT NULL
+   AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='trg_encadrer_invitation'
+                AND tgrelid='public.invitations'::regclass)),
+
+  ('evaluation-51',  'Seul l''administrateur de la plateforme cree un cabinet',
+   to_regprocedure('public.super_admin_creer_cabinet(text,text,text,text,jsonb)') IS NOT NULL
+   AND NOT has_function_privilege('anon','public.super_admin_creer_cabinet(text,text,text,text,jsonb)','EXECUTE')),
+
+  ('evaluation-52',  'Ajout direct d''un membre avec mot de passe provisoire',
+   to_regprocedure('public.peut_ajouter_directement(uuid,text)') IS NOT NULL
+   AND EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                WHERE n.nspname='public' AND c.relname='mots_de_passe_provisoires' AND c.relrowsecurity)),
+
+  ('evaluation-53',  'Journal des suppressions inalterable',
+   EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='trg_journal_inalterable'
+            AND tgrelid=to_regclass('public.journal_des_suppressions'))
+   AND EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='profiles' AND column_name='supprime_le')),
+
+  ('evaluation-54',  'Portail COPIL : codes verifies par le serveur seul',
+   to_regprocedure('public.copil_verifier_code(uuid,text,text)') IS NOT NULL
+   AND NOT has_function_privilege('anon','public.copil_verifier_code(uuid,text,text)','EXECUTE')
+   AND NOT has_function_privilege('authenticated','public.copil_verifier_code(uuid,text,text)','EXECUTE')),
+
+  ('evaluation-55',  'Export de sauvegarde reserve au serveur',
+   to_regprocedure('public.sauvegarde_table(text,bigint,integer)') IS NOT NULL
+   AND NOT has_function_privilege('anon','public.sauvegarde_table(text,bigint,integer)','EXECUTE')
+   AND NOT has_function_privilege('authenticated','public.sauvegarde_table(text,bigint,integer)','EXECUTE')),
+
+  ('evaluation-56',  'Controle du second facteur present',
+   to_regprocedure('public.verifier_second_facteur()') IS NOT NULL
+   AND to_regprocedure('public.session_au_niveau()') IS NOT NULL),
+
+  ('evaluation-56b', 'Second facteur exige avant chaque requete et sur le stockage',
+   EXISTS (SELECT 1 FROM pg_db_role_setting s JOIN pg_roles r ON r.oid=s.setrole
+            WHERE r.rolname='authenticator'
+              AND array_to_string(s.setconfig, ',') ~ 'pgrst\.db_pre_request=public\.verifier_second_facteur')
+   AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects'
+                AND policyname='second_facteur_stockage' AND permissive='RESTRICTIVE')),
+
+  ('evaluation-57',  'Second facteur par courriel, verifie par le serveur seul',
+   to_regclass('public.second_facteur_codes') IS NOT NULL
+   AND to_regprocedure('public.sf_verifier_code(uuid,uuid,text)') IS NOT NULL
+   AND NOT has_function_privilege('anon','public.sf_verifier_code(uuid,uuid,text)','EXECUTE')
+   AND NOT has_function_privilege('authenticated','public.sf_verifier_code(uuid,uuid,text)','EXECUTE')),
+
+  ('evaluation-58',  'Le fil d''activite n''est ecrit que par la base',
+   (SELECT count(*) FROM pg_trigger WHERE tgname='trg_journal_activite') >= 9
+   AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public'
+                    AND tablename='activity_logs' AND policyname='activity_logs_insert')
+   AND NOT has_table_privilege('authenticated','public.activity_logs','INSERT')
+   AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='trg_encadrer_acces_document')),
+
+  ('evaluation-59',  'Limites de requetes reservees au serveur',
+   to_regprocedure('public.limite_depassee(text,integer,interval)') IS NOT NULL
+   AND NOT has_function_privilege('anon','public.limite_depassee(text,integer,interval)','EXECUTE')
+   AND NOT has_function_privilege('authenticated','public.limite_depassee(text,integer,interval)','EXECUTE')
+   AND EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                WHERE n.nspname='public' AND c.relname='limites_requetes' AND c.relrowsecurity)),
+
+  ('evaluation-60',  'Le compte supprime part au cabinet d''archive',
+   to_regprocedure('public.cabinet_d_archive()') IS NOT NULL
+   AND NOT has_function_privilege('anon','public.cabinet_d_archive()','EXECUTE')
+   AND NOT has_function_privilege('authenticated','public.cabinet_d_archive()','EXECUTE')
+   AND (SELECT COALESCE((SELECT prosrc FROM pg_proc WHERE proname='supprimer_compte' LIMIT 1), '')
+          ~ 'cabinet_d_archive'))
 
 ) AS t(script, ce_qu_il_pose, pose)
 ORDER BY pose, script;
@@ -99,7 +167,8 @@ FROM (VALUES
   ('La table timesheets, doublon vide',
    CASE WHEN NOT EXISTS (SELECT 1 FROM pg_tables WHERE schemaname='public' AND tablename='timesheets')
         THEN 'supprimee'
-        ELSE (SELECT count(*)::text FROM public.timesheets)||' ligne(s) — rien ne la lit' END),
+        ELSE (xpath('/row/n/text()', query_to_xml('SELECT count(*) AS n FROM public.timesheets', false, true, '')))[1]::text
+             ||' ligne(s) — rien ne la lit' END),
   ('Missions sans associe dans leur equipe',
    (SELECT count(*)::text FROM missions m
      WHERE m.status <> 'cancelled'

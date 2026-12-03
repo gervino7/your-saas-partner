@@ -46,7 +46,7 @@ Cela peut servir après une restauration depuis une sauvegarde antérieure au 26
 2. Dans l'éditeur SQL de Supabase, exécutez **le fichier `etat-de-reference-*.sql` le plus récent, en entier**.
    - Il remplace les fonctions, recrée les règles d'accès et les déclencheurs, remet les droits à plat, puis ajoute les contraintes et index qui manquent.
    - Une erreur « relation does not exist » signale une table absente : la migration correspondante manque.
-3. Exécutez `outils/verifier-l-etat-des-scripts.sql` et vérifiez que tout est « OK ».
+3. Exécutez `outils/verifier-l-etat-des-scripts.sql` et vérifiez que chaque script, de 28 à 60, est « pose ».
 4. Faites un essai à la main : connectez-vous avec un compte de chaque grade et vérifiez ce qu'il voit.
 
 Si la sauvegarde restaurée est **postérieure** à la date du fichier de référence le plus récent, elle contient déjà la couche de sécurité. Ne rejouez pas ce fichier, qui pourrait écraser des règles plus récentes.
