@@ -3328,6 +3328,25 @@ export type Database = {
         }
         Relationships: []
       }
+      limites_requetes: {
+        Row: {
+          cle: string
+          id: number
+          moment: string
+        }
+        ComputedFields: never
+        Insert: {
+          cle: string
+          id?: never
+          moment?: string
+        }
+        Update: {
+          cle?: string
+          id?: never
+          moment?: string
+        }
+        Relationships: []
+      }
       mailing_group_recipients: {
         Row: {
           created_at: string | null
@@ -7167,6 +7186,24 @@ export type Database = {
           n: number
         }[]
       }
+      essai_journaux_58: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          controle: string
+          detail: string
+          etat: string
+          n: number
+        }[]
+      }
+      essai_limites_59: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          controle: string
+          detail: string
+          etat: string
+          n: number
+        }[]
+      }
       essai_sauvegarde_55: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -7511,6 +7548,10 @@ export type Database = {
       jours_ouvrables: {
         Args: { _debut: string; _fin: string; _org: string }
         Returns: number
+      }
+      limite_depassee: {
+        Args: { _cle: string; _fenetre: string; _maximum: number }
+        Returns: boolean
       }
       log_evaluation_export: {
         Args: {
