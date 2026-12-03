@@ -6861,6 +6861,7 @@ export type Database = {
           statut: string
         }[]
       }
+      cabinet_d_archive: { Args: Record<PropertyKey, never>; Returns: string }
       caller_organization_id: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -7231,7 +7232,7 @@ export type Database = {
           n: number
         }[]
       }
-      essai_suppression_53: {
+      essai_suppression_60: {
         Args: Record<PropertyKey, never>
         Returns: {
           controle: string
