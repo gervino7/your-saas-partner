@@ -21,6 +21,7 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { ArrowLeft, UserPlus } from 'lucide-react';
 import AjoutDirectDialog from '@/components/admin/AjoutDirectDialog';
+import SupprimerCompteAction from '@/components/superadmin/SupprimerCompteAction';
 
 const UsageCard = ({ label, used, max, unit = '' }: { label: string; used: number; max?: number | null; unit?: string }) => {
   const pct = max && max > 0 ? (used / max) * 100 : 0;
@@ -204,6 +205,7 @@ export default function OrganisationDetailPage() {
                     <TableHead>En ligne</TableHead>
                     <TableHead>Dernière connexion</TableHead>
                     <TableHead>Créé le</TableHead>
+                    <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -224,6 +226,9 @@ export default function OrganisationDetailPage() {
                         </TableCell>
                         <TableCell className="text-sm">
                           {m.created_at ? format(new Date(m.created_at), 'dd/MM/yyyy') : '-'}
+                        </TableCell>
+                        <TableCell>
+                          <SupprimerCompteAction userId={m.id} nom={m.full_name ?? m.email} />
                         </TableCell>
                       </TableRow>
                     ))}
