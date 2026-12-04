@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useSearchUsers } from '@/hooks/useSuperAdmin';
 import { Search } from 'lucide-react';
 import { format } from 'date-fns';
+import SupprimerCompteAction from '@/components/superadmin/SupprimerCompteAction';
 
 export default function UtilisateursPage() {
   const [term, setTerm] = useState('');
@@ -56,6 +57,7 @@ export default function UtilisateursPage() {
                     <TableHead>Grade</TableHead>
                     <TableHead>Dernière connexion</TableHead>
                     <TableHead>Créé le</TableHead>
+                    <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -76,6 +78,9 @@ export default function UtilisateursPage() {
                       </TableCell>
                       <TableCell className="text-sm">
                         {u.created_at ? format(new Date(u.created_at), 'dd/MM/yyyy') : '-'}
+                      </TableCell>
+                      <TableCell>
+                        <SupprimerCompteAction userId={u.user_id ?? u.id} nom={u.full_name ?? u.email} />
                       </TableCell>
                     </TableRow>
                   ))}
