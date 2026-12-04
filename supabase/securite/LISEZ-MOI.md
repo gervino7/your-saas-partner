@@ -12,7 +12,7 @@ Pourquoi ce dossier existe : entre septembre et novembre 2026, cette couche a é
 
 | Fichier | Rôle |
 |---|---|
-| `etat-de-reference-2026-12-03.sql` | **La photographie en vigueur** de la production au 3 décembre 2026, après les scripts 58 à 61 (portail client fermé) : 280 fonctions, 92 tables sous RLS, 278 règles d'accès, 101 déclencheurs, les droits sur 98 tables et 280 fonctions, 134 contraintes, 12 index uniques, le contrôle de double authentification hors du schéma public (section 10) et les objets retirés depuis le 2 décembre (section 11). Rejouable sans dégât. |
+| `etat-de-reference-2026-12-03.sql` | **La photographie en vigueur** de la production au 3 décembre 2026, après les scripts 58 à 62 (portail client fermé) : 280 fonctions, 92 tables sous RLS, 278 règles d'accès, 101 déclencheurs, les droits sur 98 tables et 280 fonctions, 134 contraintes, 12 index uniques, le contrôle de double authentification hors du schéma public (section 10) et les objets retirés depuis le 2 décembre (section 11). Rejouable sans dégât. |
 | `etat-de-reference-2026-12-02.sql` | La photographie du 2 décembre 2026 (scripts 09 à 57), gardée pour comparaison. |
 | `etat-de-reference-2026-11-26.sql` | La photographie du 26 novembre 2026, gardée pour comparaison. |
 | `scripts/` | Les scripts récents, avec leurs essais, pour savoir **pourquoi** une règle existe. |
@@ -36,6 +36,7 @@ Pourquoi ce dossier existe : entre septembre et novembre 2026, cette couche a é
 | 59 — Les limites de requêtes | limite_depassee(clé, maximum, fenêtre), réservée au serveur et atomique ; utilisée par « mot de passe oublié » (3/h par adresse, 10/h par IP) et l'inscription sur invitation (10/h par IP, 5/h par invitation). | Appliqué le 03/12/2026, contrôles OK |
 | 60 — Supprimer un compte, la fiche va à l'archive | La fiche supprimée part au cabinet d'archive « Comptes supprimés » (une fiche doit avoir un cabinet) : elle quitte toutes les listes, son historique reste. DA sur grade inférieur dans son cabinet ; administrateur de la plateforme partout ; propriétaire seul pour un administrateur. | Appliqué le 03/12/2026, contrôles OK, essai réel validé |
 | 61 — Fermer le portail client | Plus aucun compte client reconnu (le compte restant est désactivé, gardé) ; règles côté client, règles des jetons (lisibles d'un cabinet à l'autre) et règles du stockage côté client retirées ; les 5 tables et les fonctions du portail fermées aux comptes ; get_client_shared_documents supprimée (ancien script 32). Les pièces déposées restent lisibles dans « Dépôts ». Remplace les anciens scripts 28 et 29. | Appliqué le 03/12/2026, contrôles OK |
+| 62 — Fiche cabinet et recherche d'utilisateurs | super_admin_org_detail et super_admin_search_users passent de STABLE à VOLATILE : elles écrivent au journal d'audit, ce que l'API refuse dans une fonction déclarée en lecture seule (la page restait vide). Rien d'autre ne change. | Appliqué le 04/12/2026, contrôles OK |
 
 ---
 
