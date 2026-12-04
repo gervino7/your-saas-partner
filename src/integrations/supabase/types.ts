@@ -7178,6 +7178,23 @@ export type Database = {
           n: number
         }[]
       }
+      essai_fiche_cabinet: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cabinet: string
+          detail: string
+          etat: string
+        }[]
+      }
+      essai_fiche_cabinet_62: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          controle: string
+          detail: string
+          etat: string
+          n: number
+        }[]
+      }
       essai_invitations_50: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -7197,6 +7214,15 @@ export type Database = {
         }[]
       }
       essai_limites_59: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          controle: string
+          detail: string
+          etat: string
+          n: number
+        }[]
+      }
+      essai_portail_client_61: {
         Args: Record<PropertyKey, never>
         Returns: {
           controle: string
@@ -7346,10 +7372,6 @@ export type Database = {
         }[]
       }
       get_client_portal_access: { Args: { _client_id: string }; Returns: Json }
-      get_client_shared_documents: {
-        Args: { _client_id: string }
-        Returns: Json
-      }
       get_deposits_inbox: { Args: { _only_mine?: boolean }; Returns: Json }
       get_dossier_evaluations: { Args: { _dossier_id: string }; Returns: Json }
       get_evaluation_feedback: {
