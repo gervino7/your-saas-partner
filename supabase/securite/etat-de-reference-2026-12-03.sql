@@ -14,7 +14,8 @@
 --  Par rapport au 02/12/2026 (scripts 58 à 61) : journal d'activité écrit par
 --  la base, limites de requêtes, cabinet d'archive et suppression de compte
 --  réécrite ; portail client fermé (script 61 : plus aucun compte client
---  reconnu, tables et fonctions du portail fermées aux comptes). Ce qui a été
+--  reconnu, tables et fonctions du portail fermées aux comptes) ; script 62 :
+--  fiche cabinet et recherche d'utilisateurs ne sont plus « lecture seule ». Ce qui a été
 --  retiré en production est effacé explicitement en section 11.
 --
 --  HORS DU SCHÉMA PUBLIC (repris à la fin, section 10) : le contrôle exécuté
@@ -12077,7 +12078,7 @@ $function$
 CREATE OR REPLACE FUNCTION public.super_admin_org_detail(_org_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
 DECLARE
@@ -12222,7 +12223,7 @@ END; $function$
 CREATE OR REPLACE FUNCTION public.super_admin_search_users(_query text)
  RETURNS TABLE(id uuid, full_name text, email text, grade text, grade_level integer, organization_id uuid, organization_name text, is_online boolean, last_seen_at timestamp with time zone, created_at timestamp with time zone)
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
 BEGIN

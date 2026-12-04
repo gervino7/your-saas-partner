@@ -92,6 +92,11 @@ FROM (VALUES
                       AND p.prorettype <> 'trigger'::regtype
                       AND has_function_privilege('authenticated', p.oid, 'EXECUTE'))),
 
+  ('evaluation-62',  'Fiche cabinet et recherche d''utilisateurs peuvent ecrire au journal',
+   NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+                WHERE n.nspname='public' AND p.provolatile IN ('s','i')
+                  AND p.prosrc ~ 'log_super_admin_action')),
+
   ('evaluation-50',  'Seuls DA, DM et administrateur invitent ; invitation liee a l''adresse',
    to_regprocedure('public.peut_inviter(uuid,text)') IS NOT NULL
    AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='trg_encadrer_invitation'
