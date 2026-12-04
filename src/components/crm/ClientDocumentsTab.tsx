@@ -87,7 +87,7 @@ export default function ClientDocumentsTab({ clientId }: { clientId: string }) {
                     {doc.created_at ? format(new Date(doc.created_at), 'dd MMM yyyy', { locale: fr }) : '-'}
                   </TableCell>
                   <TableCell>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => downloadDocument(doc.file_path, doc.name)}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => downloadDocument(doc.id)}>
                       <Download className="h-3.5 w-3.5" />
                     </Button>
                   </TableCell>

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { ouvrirFichier } from '@/lib/fichiersDocuments';
 
 export interface PendingDeposit {
   document_id: string;
@@ -149,15 +150,9 @@ export function useClientOpenObligationDocs(clientId: string | null) {
 }
 
 /**
- * Les pièces déposées par le client vivent dans « portal-shared »,
- * celles enregistrées par le cabinet dans « documents ». Toujours signer.
+ * Ouvre une pièce de la boîte de dépôts. Le serveur (fichiers-documents)
+ * vérifie le droit et trouve le bon dossier de stockage.
  */
-export async function getDepositUrl(path: string | null, source?: string | null): Promise<string | null> {
-  if (!path) return null;
-  const buckets = source === 'portail' ? ['portal-shared', 'documents'] : ['documents', 'portal-shared'];
-  for (const bucket of buckets) {
-    const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
-    if (data?.signedUrl) return data.signedUrl;
-  }
-  return null;
+export async function openDeposit(kind: 'piece' | 'envoi_libre', documentId: string): Promise<void> {
+  await ouvrirFichier(kind === 'piece' ? 'obligation' : 'depot_libre', documentId);
 }
