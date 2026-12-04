@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
-  useDepositsInbox, useReviewDeposits, getDepositUrl,
+  useDepositsInbox, useReviewDeposits, openDeposit,
   type FreeUpload, type PendingDeposit,
 } from '@/hooks/useDepositsInbox';
 import RejectDepositDialog from '@/components/depots/RejectDepositDialog';
@@ -45,10 +45,12 @@ const DepotsPage = () => {
   const toggle = (id: string) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
-  const openFile = async (path: string | null, source?: string | null) => {
-    const url = await getDepositUrl(path, source);
-    if (!url) { toast.error('Fichier introuvable dans le coffre documentaire.'); return; }
-    window.open(url, '_blank', 'noopener');
+  const openFile = async (kind: 'piece' | 'envoi_libre', documentId: string) => {
+    try {
+      await openDeposit(kind, documentId);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   };
 
   const validate = async (ids: string[]) => {
@@ -212,7 +214,7 @@ const DepotsPage = () => {
                           <TableCell className="py-1">
                             <div className="flex justify-end gap-1">
                               <Button size="sm" variant="ghost" className="h-8 px-2"
-                                onClick={() => openFile(row.file_path, row.source)}>
+                                onClick={() => openFile('piece', row.document_id)}>
                                 <Eye className="h-4 w-4" />
                                 <span className="sr-only">Voir</span>
                               </Button>
@@ -281,7 +283,7 @@ const DepotsPage = () => {
                       <TableCell className="py-1">
                         <div className="flex justify-end gap-1">
                           <Button size="sm" variant="ghost" className="h-8 px-2"
-                            onClick={() => openFile(u.file_path, 'portail')}>
+                            onClick={() => openFile('envoi_libre', u.document_id)}>
                             <Eye className="h-4 w-4" />
                             <span className="sr-only">Voir</span>
                           </Button>

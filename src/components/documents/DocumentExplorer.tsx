@@ -1,10 +1,11 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Upload, FolderPlus, LayoutGrid, List, Search, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useDocuments, useDocumentFolders, useDeleteDocument, useCreateFolder, downloadDocument, logDocumentAccess, DocumentRow } from '@/hooks/useDocuments';
+import { useDocuments, useDocumentFolders, useDeleteDocument, useCreateFolder, downloadDocument, DocumentRow } from '@/hooks/useDocuments';
+import { lienFichier } from '@/lib/fichiersDocuments';
 import { useAuthStore } from '@/stores/authStore';
 import FolderTree from './FolderTree';
 import DocumentGridView from './DocumentGridView';
@@ -85,8 +86,7 @@ export default function DocumentExplorer({ missionId, projectId, activityId }: D
   const handleAction = async (action: string, doc: DocumentRow) => {
     switch (action) {
       case 'download':
-        await logDocumentAccess(doc.id, 'download');
-        await downloadDocument(doc.file_path, doc.name);
+        await downloadDocument(doc.id);
         break;
       case 'delete':
         if (!canDeleteDoc(doc)) break;
@@ -95,7 +95,6 @@ export default function DocumentExplorer({ missionId, projectId, activityId }: D
         }
         break;
       case 'preview':
-        await logDocumentAccess(doc.id, 'view');
         setActionDialog({ type: 'preview', doc });
         break;
       case 'versions':
@@ -113,6 +112,18 @@ export default function DocumentExplorer({ missionId, projectId, activityId }: D
   };
 
   const previewDoc = actionDialog?.type === 'preview' ? actionDialog.doc : null;
+  const apercuPossible = !!previewDoc && (previewDoc.mime_type?.startsWith('image/') || previewDoc.mime_type === 'application/pdf');
+  // Aperçu : lien d'une minute demandé au serveur, qui inscrit la consultation au journal.
+  const [apercu, setApercu] = useState<{ id: string; url: string | null; erreur: string | null } | null>(null);
+  useEffect(() => {
+    if (!previewDoc || !apercuPossible) { setApercu(null); return; }
+    let actif = true;
+    setApercu({ id: previewDoc.id, url: null, erreur: null });
+    lienFichier('document', previewDoc.id, 'apercu')
+      .then((l) => { if (actif) setApercu({ id: previewDoc.id, url: l.url, erreur: null }); })
+      .catch((e: Error) => { if (actif) setApercu({ id: previewDoc.id, url: null, erreur: e.message }); });
+    return () => { actif = false; };
+  }, [previewDoc?.id, apercuPossible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (foldersLoading) return <Loading />;
 
@@ -242,15 +253,19 @@ export default function DocumentExplorer({ missionId, projectId, activityId }: D
               </DialogTitle>
             </DialogHeader>
             <div className="">
-              {previewDoc.mime_type?.startsWith('image/') ? (
+              {apercuPossible && apercu?.erreur ? (
+                <p className="text-center py-12 text-sm text-destructive">{apercu.erreur}</p>
+              ) : apercuPossible && !apercu?.url ? (
+                <p className="text-center py-12 text-sm text-muted-foreground">Ouverture…</p>
+              ) : previewDoc.mime_type?.startsWith('image/') ? (
                 <img
-                  src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/authenticated/documents/${previewDoc.file_path}`}
+                  src={apercu?.url ?? ''}
                   alt={previewDoc.name}
                   className="max-w-full rounded-md"
                 />
               ) : previewDoc.mime_type === 'application/pdf' ? (
                 <iframe
-                  src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/authenticated/documents/${previewDoc.file_path}`}
+                  src={apercu?.url ?? ''}
                   className="w-full h-[60vh] rounded-md"
                   title={previewDoc.name}
                 />

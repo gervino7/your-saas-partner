@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { updateByIdOrFail } from '@/lib/safeUpdate';
 import { useAuthStore } from '@/stores/authStore';
 import { toast } from '@/hooks/use-toast';
+import { telechargerFichier, supprimerDocument } from '@/lib/fichiersDocuments';
 
 export interface DocumentRow {
   id: string;
@@ -276,11 +277,8 @@ export function useDeleteDocument() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (doc: { id: string; file_path: string }) => {
-      // La ligne d'abord : si la base refuse, le fichier reste en place.
-      const { data, error } = await supabase.from('documents').delete().eq('id', doc.id).select('id');
-      if (error) throw error;
-      if (!data || data.length === 0) throw new Error('Suppression refusée.');
-      await supabase.storage.from('documents').remove([doc.file_path]);
+      // Le serveur supprime la ligne avec les droits de l'appelant, puis le fichier.
+      await supprimerDocument(doc.id);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['documents'] });
@@ -329,26 +327,11 @@ export function useDocumentVersions(documentName: string, folderId: string | nul
   });
 }
 
-export async function downloadDocument(filePath: string, fileName: string) {
-  const { data, error } = await supabase.storage.from('documents').download(filePath);
-  if (error) {
-    toast({ title: 'Erreur téléchargement', variant: 'destructive' });
-    return;
+/** Télécharge un document de mission : le serveur vérifie le droit et inscrit l'accès au journal. */
+export async function downloadDocument(documentId: string) {
+  try {
+    await telechargerFichier('document', documentId);
+  } catch (e) {
+    toast({ title: 'Erreur téléchargement', description: (e as Error).message, variant: 'destructive' });
   }
-  const url = URL.createObjectURL(data);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-export async function logDocumentAccess(documentId: string, action: string) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase.from('document_access_log').insert({
-    document_id: documentId,
-    user_id: user.id,
-    action,
-  });
 }

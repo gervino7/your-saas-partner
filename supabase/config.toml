@@ -39,3 +39,6 @@ verify_jwt = true
 
 [functions.export-sauvegarde]
 verify_jwt = false
+
+[functions.fichiers-documents]
+verify_jwt = true

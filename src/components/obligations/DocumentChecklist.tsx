@@ -17,7 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/stores/authStore';
 import {
   usePeriodDocuments, useGenerateChecklist, useUpdateDocument, useAddManualDocument,
-  getObligationDocUrl, type PeriodDocument,
+  openObligationDoc, type PeriodDocument,
 } from '@/hooks/useObligationDocs';
 import { docStatusBadgeClasses, docStatusLabel, DOC_SOURCE_LABELS } from '@/lib/obligations';
 import { cn } from '@/lib/utils';
@@ -27,12 +27,11 @@ const openFile = async (doc: PeriodDocument) => {
     toast.error('Aucun fichier associé');
     return;
   }
-  const url = await getObligationDocUrl(doc.file_path);
-  if (!url) {
-    toast.error('Impossible d’ouvrir le fichier');
-    return;
+  try {
+    await openObligationDoc(doc.id);
+  } catch (e) {
+    toast.error((e as Error).message);
   }
-  window.open(url, '_blank', 'noopener,noreferrer');
 };
 
 // ── Dialog : marquer une pièce reçue (hors portail) ──

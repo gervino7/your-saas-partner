@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { updateByIdOrFail } from '@/lib/safeUpdate';
 import { toast } from 'sonner';
+import { ouvrirFichier } from '@/lib/fichiersDocuments';
 
 export interface PeriodDocument {
   id: string;
@@ -243,12 +244,7 @@ export function useSeedDocTypes() {
   });
 }
 
-/** Private 'documents' bucket - always sign, never getPublicUrl. */
-export async function getObligationDocUrl(path: string): Promise<string | null> {
-  const { data, error } = await supabase.storage.from('documents').createSignedUrl(path, 3600);
-  if (error || !data?.signedUrl) {
-    console.error('Signed URL error:', error);
-    return null;
-  }
-  return data.signedUrl;
+/** Ouvre une pièce d'obligation : le serveur vérifie le droit et signe un lien d'une minute. */
+export async function openObligationDoc(documentId: string): Promise<void> {
+  await ouvrirFichier('obligation', documentId);
 }
