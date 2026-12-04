@@ -6,6 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useDocuments, useDocumentFolders, useDeleteDocument, useCreateFolder, downloadDocument, DocumentRow } from '@/hooks/useDocuments';
 import { lienFichier } from '@/lib/fichiersDocuments';
+import ApercuOffice from '@/components/documents/ApercuOffice';
+import { genreOffice } from '@/lib/genreOffice';
 import { useAuthStore } from '@/stores/authStore';
 import FolderTree from './FolderTree';
 import DocumentGridView from './DocumentGridView';
@@ -112,7 +114,8 @@ export default function DocumentExplorer({ missionId, projectId, activityId }: D
   };
 
   const previewDoc = actionDialog?.type === 'preview' ? actionDialog.doc : null;
-  const apercuPossible = !!previewDoc && (previewDoc.mime_type?.startsWith('image/') || previewDoc.mime_type === 'application/pdf');
+  const genreApercuOffice = previewDoc ? genreOffice(previewDoc.mime_type, previewDoc.name) : null;
+  const apercuPossible = !!previewDoc && (previewDoc.mime_type?.startsWith('image/') || previewDoc.mime_type === 'application/pdf' || !!genreApercuOffice);
   // Aperçu : lien d'une minute demandé au serveur, qui inscrit la consultation au journal.
   const [apercu, setApercu] = useState<{ id: string; url: string | null; erreur: string | null } | null>(null);
   useEffect(() => {
@@ -245,7 +248,7 @@ export default function DocumentExplorer({ missionId, projectId, activityId }: D
       {/* Preview dialog */}
       {previewDoc && (
         <Dialog open={!!previewDoc} onOpenChange={() => setActionDialog(null)}>
-          <DialogContent className="max-w-3xl">
+          <DialogContent className="max-w-4xl">
             <DialogHeader className="px-6 py-4 bg-primary text-primary-foreground">
               <DialogTitle className="text-white flex items-center gap-2">
                 {previewDoc.name}
@@ -257,6 +260,8 @@ export default function DocumentExplorer({ missionId, projectId, activityId }: D
                 <p className="text-center py-12 text-sm text-destructive">{apercu.erreur}</p>
               ) : apercuPossible && !apercu?.url ? (
                 <p className="text-center py-12 text-sm text-muted-foreground">Ouverture…</p>
+              ) : genreApercuOffice && apercu?.url ? (
+                <ApercuOffice url={apercu.url} genre={genreApercuOffice} />
               ) : previewDoc.mime_type?.startsWith('image/') ? (
                 <img
                   src={apercu?.url ?? ''}
