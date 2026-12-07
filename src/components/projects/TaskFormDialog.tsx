@@ -52,7 +52,7 @@ export default function TaskFormDialog({ open, onOpenChange, projectId, members,
   const updateTask = useUpdateTask();
   const isEditing = !!taskToEdit;
 
-  const form = useForm<FormValues>({
+  const form = useForm<z.input<typeof schema>, unknown, FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { status: 'todo', priority: 'medium', assigned_to: [] },
   });
@@ -184,7 +184,7 @@ export default function TaskFormDialog({ open, onOpenChange, projectId, members,
                   <FormField control={form.control} name="estimated_hours" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Heures estimées</FormLabel>
-                      <FormControl><Input type="number" min={0} step={0.5} {...field} /></FormControl>
+                      <FormControl><Input type="number" min={0} step={0.5} {...field} value={(field.value as string | number | undefined) ?? ''} /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
