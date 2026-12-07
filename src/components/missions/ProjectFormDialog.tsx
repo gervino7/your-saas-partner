@@ -44,7 +44,7 @@ export default function ProjectFormDialog({ open, onOpenChange, missionId, proje
   const { data: users = [] } = useOrganizationUsers();
   const isEdit = !!project;
 
-  const form = useForm<ProjectFormValues>({
+  const form = useForm<z.input<typeof projectSchema>, unknown, ProjectFormValues>({
     resolver: zodResolver(projectSchema),
     defaultValues: { name: '', description: '', lead_id: '', budget_allocated: undefined, start_date: '', end_date: '' },
   });
@@ -119,7 +119,7 @@ export default function ProjectFormDialog({ open, onOpenChange, missionId, proje
                     <FormField control={form.control} name="budget_allocated" render={({ field }) => (
                       <FormItem>
                         <FormLabel>Budget alloué (FCFA)</FormLabel>
-                        <FormControl><Input type="number" placeholder="0" {...field} /></FormControl>
+                        <FormControl><Input type="number" placeholder="0" {...field} value={(field.value as string | number | undefined) ?? ''} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
