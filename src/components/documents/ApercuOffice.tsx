@@ -33,31 +33,8 @@ async function lireWord(fichier: ArrayBuffer): Promise<Rendu> {
 }
 
 async function lireExcel(fichier: ArrayBuffer): Promise<Rendu> {
-  const ExcelJS = (await import('exceljs')).default;
-  const classeur = new ExcelJS.Workbook();
-  await classeur.xlsx.load(fichier);
-  const feuilles: Feuille[] = [];
-  classeur.eachSheet((ws) => {
-    const lignes: string[][] = [];
-    const nbLignes = Math.min(ws.actualRowCount || ws.rowCount, LIGNES_MAX);
-    const nbColonnes = Math.min(ws.actualColumnCount || ws.columnCount, COLONNES_MAX);
-    for (let r = 1; r <= nbLignes; r++) {
-      const ligne: string[] = [];
-      const row = ws.getRow(r);
-      for (let c = 1; c <= nbColonnes; c++) {
-        let texte = '';
-        try { texte = row.getCell(c).text ?? ''; } catch { texte = ''; }
-        ligne.push(texte);
-      }
-      lignes.push(ligne);
-    }
-    feuilles.push({
-      nom: ws.name,
-      lignes,
-      tronquee: (ws.actualRowCount || ws.rowCount) > LIGNES_MAX || (ws.actualColumnCount || ws.columnCount) > COLONNES_MAX,
-    });
-  });
-  return { genre: 'excel', feuilles };
+  const { lireClasseur } = await import('@/lib/lireClasseur');
+  return { genre: 'excel', feuilles: await lireClasseur(fichier, LIGNES_MAX, COLONNES_MAX) };
 }
 
 async function lirePowerPoint(fichier: ArrayBuffer): Promise<Rendu> {

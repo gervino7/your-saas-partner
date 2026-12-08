@@ -49,6 +49,18 @@ describe.skipIf(!process.env.ECHANTILLONS)('ApercuOffice', { timeout: 30000 }, (
     expect(screen.getByText('Annexe')).toBeTruthy();
   });
 
+  it('lit les dates, booléens, accents et signale la troncature', async () => {
+    servir('formats.xlsx');
+    render(<ApercuOffice url="https://x/formats" genre="excel" />);
+    await waitFor(() => expect(screen.getByText('08/12/2026')).toBeTruthy(), { timeout: 25000 });
+    expect(screen.getByText('0.3')).toBeTruthy();
+    expect(screen.getByText('VRAI')).toBeTruthy();
+    expect(screen.getByText('Été')).toBeTruthy();
+    expect(screen.getByText('1234567')).toBeTruthy();
+    expect(screen.getByText('loin')).toBeTruthy();
+    expect(screen.getByText(/Aperçu limité à 500 lignes/)).toBeTruthy();
+  });
+
   it('affiche le texte des diapositives', async () => {
     servir('essai.pptx');
     render(<ApercuOffice url="https://x/essai" genre="powerpoint" />);
