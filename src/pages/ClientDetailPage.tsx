@@ -9,7 +9,6 @@ import ClientInfoTab from '@/components/crm/ClientInfoTab';
 import ClientContactsTab from '@/components/crm/ClientContactsTab';
 import ClientMissionsTab from '@/components/crm/ClientMissionsTab';
 import ClientDocumentsTab from '@/components/crm/ClientDocumentsTab';
-import ClientSatisfactionTab from '@/components/crm/ClientSatisfactionTab';
 import ClientHistoryTab from '@/components/crm/ClientHistoryTab';
 import ClientFiscalTab from '@/components/crm/ClientFiscalTab';
 
@@ -40,7 +39,6 @@ const ClientDetailPage = () => {
           <TabsTrigger value="missions">Missions</TabsTrigger>
           <TabsTrigger value="fiscal">Dossier comptable</TabsTrigger>
           <TabsTrigger value="documents">Documents</TabsTrigger>
-          <TabsTrigger value="satisfaction">Satisfaction</TabsTrigger>
           <TabsTrigger value="history">Historique</TabsTrigger>
         </TabsList>
         <TabsContent value="info" className="mt-4"><ClientInfoTab client={client} /></TabsContent>
@@ -48,7 +46,6 @@ const ClientDetailPage = () => {
         <TabsContent value="missions" className="mt-4"><ClientMissionsTab clientId={client.id} /></TabsContent>
         <TabsContent value="fiscal" className="mt-4"><ClientFiscalTab clientId={client.id} clientName={client.name} /></TabsContent>
         <TabsContent value="documents" className="mt-4"><ClientDocumentsTab clientId={client.id} /></TabsContent>
-        <TabsContent value="satisfaction" className="mt-4"><ClientSatisfactionTab clientId={client.id} /></TabsContent>
         <TabsContent value="history" className="mt-4"><ClientHistoryTab clientId={client.id} /></TabsContent>
       </Tabs>
     </div>
