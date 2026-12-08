@@ -6,9 +6,6 @@ verify_jwt = true
 [functions.meeting-reminders]
 verify_jwt = false
 
-[functions.send-satisfaction-survey]
-verify_jwt = false
-
 [functions.task-automation]
 verify_jwt = false
 

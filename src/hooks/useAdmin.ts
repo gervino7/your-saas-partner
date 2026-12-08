@@ -55,19 +55,9 @@ export function useAdminKPIs() {
         .gte('paid_at', monthStart.toISOString());
       const monthlyRevenue = (invoices ?? []).reduce((s, i) => s + Number(i.total_amount), 0);
 
-      // Client satisfaction
-      const { data: surveys } = await supabase
-        .from('client_surveys')
-        .select('overall_rating')
-        .not('overall_rating', 'is', null);
-      const surveyRatings = (surveys ?? []).map((s) => s.overall_rating).filter(Boolean) as number[];
-      const avgSatisfaction = surveyRatings.length > 0
-        ? surveyRatings.reduce((a, b) => a + b, 0) / surveyRatings.length
-        : 0;
-
       return {
         activeMissions, totalMissions, activeToday, totalUsers,
-        utilization, monthlyRevenue, avgSatisfaction,
+        utilization, monthlyRevenue,
         billableHours, totalHours,
       };
     },

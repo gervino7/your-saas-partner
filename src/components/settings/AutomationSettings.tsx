@@ -129,7 +129,7 @@ const AutomationSettings = () => {
           )}
 
           <div className="flex items-center justify-between">
-            <div><Label>Fin de mission</Label><p className="text-xs text-muted-foreground">Envoyer l'enquête satisfaction et archiver à la fin d'une mission.</p></div>
+            <div><Label>Fin de mission</Label><p className="text-xs text-muted-foreground">Archiver à la fin d'une mission.</p></div>
             <Switch checked={config.mission_completion} onCheckedChange={() => toggle('mission_completion')} />
           </div>
         </div>

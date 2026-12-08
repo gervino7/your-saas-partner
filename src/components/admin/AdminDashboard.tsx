@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAdminKPIs, useMissionsByMonth, useUtilizationByGrade, useTaskStatusDistribution } from '@/hooks/useAdmin';
 import { useMissionBudgetSummary } from '@/hooks/useTimesheets';
-import { Briefcase, Users, Clock, DollarSign, Star, Heart } from 'lucide-react';
+import { Briefcase, Users, Clock, DollarSign, Star } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, ScatterChart, Scatter, ZAxis,
@@ -52,12 +52,11 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <KPICard icon={Briefcase} label="Missions actives" value={`${kpis?.activeMissions ?? 0} / ${kpis?.totalMissions ?? 0}`} />
         <KPICard icon={Users} label="Utilisateurs actifs" value={`${kpis?.activeToday ?? 0} / ${kpis?.totalUsers ?? 0}`} sub="aujourd'hui" />
         <KPICard icon={Clock} label="Taux d'utilisation" value={`${kpis?.utilization ?? 0}%`} sub={`${kpis?.billableHours?.toFixed(0) ?? 0}h fact.`} />
         <KPICard icon={DollarSign} label="Revenu mensuel" value={`${(kpis?.monthlyRevenue ?? 0).toLocaleString('fr-FR')} FCFA`} />
-        <KPICard icon={Heart} label="Satisfaction client" value={kpis?.avgSatisfaction ? `${kpis.avgSatisfaction.toFixed(1)}/5` : '-'} />
       </div>
 
       {/* Charts row 1 */}

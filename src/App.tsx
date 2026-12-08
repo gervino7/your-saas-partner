@@ -40,7 +40,6 @@ import FinancePage from '@/pages/FinancePage';
 import CRMPage from '@/pages/CRMPage';
 import ClientDetailPage from '@/pages/ClientDetailPage';
 import CopilPortalPage from '@/pages/CopilPortalPage';
-import SatisfactionSurveyPage from '@/pages/SatisfactionSurveyPage';
 import NotificationsPage from '@/pages/NotificationsPage';
 import ForgotPasswordPage from '@/pages/ForgotPasswordPage';
 import ResetPasswordPage from '@/pages/ResetPasswordPage';
@@ -281,7 +280,6 @@ const App = () => (
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/copil-portal/:committeeId" element={<CopilPortalPage />} />
-              <Route path="/survey/:token" element={<SatisfactionSurveyPage />} />
               <Route path="/org/:slug" element={<OrgRedirectPage />} />
               <Route path="/compte-suspendu" element={<AuthGuard><CompteSuspenduPage /></AuthGuard>} />
               <Route path="/changer-mot-de-passe" element={<AuthGuard><ChangerMotDePassePage /></AuthGuard>} />
