@@ -148,7 +148,7 @@ Deno.serve(async (req) => {
               });
               if (!result.ok) {
                 emailsFailed++;
-                console.error("Meeting reminder email failed:", profile.email, result.error);
+                console.error("Meeting reminder email failed:", result.error);
               } else {
                 emailsSent++;
               }
@@ -172,8 +172,9 @@ Deno.serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error: any) {
+    console.error('meeting-reminders: erreur interne', error?.message);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: 'erreur_interne' }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

@@ -125,6 +125,6 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ success: true, resend_id: result.id }), { headers });
   } catch (err) {
     console.error('send-client-reminder error:', err);
-    return new Response(JSON.stringify({ error: String(err) }), { status: 500, headers });
+    return new Response(JSON.stringify({ error: 'erreur_interne' }), { status: 500, headers });
   }
 });

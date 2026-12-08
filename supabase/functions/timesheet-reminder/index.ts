@@ -82,7 +82,8 @@ Deno.serve(async (req) => {
       { headers: jsonHeaders }
     );
   } catch (error) {
-    return new Response(JSON.stringify({ error: (error as Error).message }), {
+    console.error('timesheet-reminder: erreur interne', (error as Error).message);
+    return new Response(JSON.stringify({ error: 'erreur_interne' }), {
       status: 500,
       headers: jsonHeaders,
     });
