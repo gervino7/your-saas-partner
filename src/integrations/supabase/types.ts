@@ -7084,6 +7084,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      da_du_cabinet_du_document: {
+        Args: { _document_id: string }
+        Returns: boolean
+      }
       decide_evaluation_arbitration: {
         Args: {
           _comment: string
@@ -7178,6 +7182,24 @@ export type Database = {
           n: number
         }[]
       }
+      essai_disponibilites_65: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          controle: string
+          detail: string
+          etat: string
+          n: number
+        }[]
+      }
+      essai_enquetes_64: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          controle: string
+          detail: string
+          etat: string
+          n: number
+        }[]
+      }
       essai_fiche_cabinet: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -7259,6 +7281,15 @@ export type Database = {
         }[]
       }
       essai_suppression_60: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          controle: string
+          detail: string
+          etat: string
+          n: number
+        }[]
+      }
+      essai_telechargements_63: {
         Args: Record<PropertyKey, never>
         Returns: {
           controle: string
