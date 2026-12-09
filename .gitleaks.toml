@@ -1,0 +1,11 @@
+# Recherche de secrets (constat M-09) : règles par défaut de gitleaks, plus une
+# seule exception. .env, généré par Lovable, contient la clé PUBLIABLE de
+# Supabase (rôle « anon »), faite pour être dans le navigateur. Seule CETTE clé
+# exacte est admise : toute autre clé, y compris un autre jeton dans .env (par
+# exemple la clé de service), fait échouer le contrôle.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Clé publiable Supabase (rôle anon) générée par Lovable"
+regexes = ['''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpld3N6ZmdteXN5b2Nyb2F2bGphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4NDg3MDEsImV4cCI6MjA4NjQyNDcwMX0.nK_Y9Stm8KcJKU_lGNv7PzvCvnEEK2z3JM1Rw5NBgKE''']

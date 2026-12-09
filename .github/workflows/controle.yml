@@ -1,0 +1,113 @@
+# Contrôle automatique (constat M-09)
+# À chaque modification de la branche principale (y compris celles de Lovable)
+# et à chaque demande de fusion : compilation, essais, failles connues des
+# dépendances, fonctions serveur et recherche de secrets.
+# Un échec affiche la croix rouge sur GitHub et envoie un courriel.
+
+name: Contrôle
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: controle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application:
+    name: Application (types, essais, construction, dépendances)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Contrôle des types
+        run: npx tsc --noEmit -p tsconfig.app.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fichiers d'essai de l'aperçu (Word, Excel, PowerPoint)
+        run: |
+          pip install --quiet python-docx openpyxl python-pptx
+          python outils/essais/fabriquer-echantillons.py "$RUNNER_TEMP/echantillons"
+
+      - name: Essais
+        env:
+          ECHANTILLONS: ${{ runner.temp }}/echantillons
+        run: npx vitest run
+
+      - name: Construction du site
+        run: npm run build
+
+      - name: Failles connues des dépendances de l'application (élevées ou critiques)
+        run: npm audit --omit=dev --audit-level=high
+
+  fonctions:
+    name: Fonctions serveur (Deno)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Contrôle des types de chaque fonction
+        run: |
+          # Les imports esm.sh sont résolus par npm, dans un dossier à part
+          # (le package.json de l'application ne doit pas s'en mêler).
+          mkdir -p "$RUNNER_TEMP/deno" && cd "$RUNNER_TEMP/deno"
+          cat > carte.json <<'JSON'
+          {"imports": {
+            "https://esm.sh/@supabase/supabase-js@2.95.3": "npm:@supabase/supabase-js@2.95.3",
+            "https://esm.sh/@supabase/supabase-js@2": "npm:@supabase/supabase-js@2.95.3",
+            "https://esm.sh/pdf-lib@1.17.1": "npm:pdf-lib@1.17.1"
+          }}
+          JSON
+          echec=0
+          for f in "$GITHUB_WORKSPACE"/supabase/functions/*/index.ts; do
+            nom=$(basename "$(dirname "$f")")
+            if deno check --node-modules-dir=auto --import-map carte.json "$f" > sortie.txt 2>&1; then
+              echo "OK     $nom"
+            else
+              echo "ÉCHEC  $nom"; cat sortie.txt; echec=1
+            fi
+          done
+          exit $echec
+
+  secrets:
+    name: Recherche de secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Installer gitleaks (version et empreinte fixées)
+        run: |
+          V=8.28.0
+          SHA=a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb
+          curl -sSL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${V}/gitleaks_${V}_linux_x64.tar.gz"
+          echo "${SHA}  gitleaks.tgz" | sha256sum -c -
+          tar xzf gitleaks.tgz gitleaks && rm gitleaks.tgz
+
+      - name: Tout l'historique du dépôt
+        run: ./gitleaks detect --no-banner --redact --config .gitleaks.toml --log-opts="--all"
