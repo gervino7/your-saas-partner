@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     const { data: isAdmin, error: adminErr } = await supabase.rpc('is_platform_admin');
     if (adminErr) {
       console.error('[test-email] is_platform_admin error:', adminErr.message);
-      return new Response(JSON.stringify({ error: adminErr.message }), { status: 500, headers });
+      return new Response(JSON.stringify({ error: 'erreur_interne' }), { status: 500, headers });
     }
     if (isAdmin !== true) {
       return new Response(JSON.stringify({ error: 'Accès réservé aux administrateurs de la plateforme' }), { status: 403, headers });
@@ -67,6 +67,6 @@ Deno.serve(async (req) => {
     );
   } catch (err) {
     console.error('test-email error:', err);
-    return new Response(JSON.stringify({ error: String(err) }), { status: 500, headers });
+    return new Response(JSON.stringify({ error: 'erreur_interne' }), { status: 500, headers });
   }
 });

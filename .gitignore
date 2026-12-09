@@ -22,3 +22,19 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets (constat F-01) : rien de confidentiel ne doit entrer dans le dépôt.
+# .env reste suivi : Lovable le génère et il ne contient que des valeurs publiques
+# (adresse du projet et clé publiable). Toute clé secrète va dans les secrets
+# Supabase ou GitHub, jamais dans un fichier du dépôt.
+.env.local
+.env.*.local
+.env.production
+.env.development
+*.pem
+*.key
+*.p12
+*.pfx
+cle*.gpg
+sauvegarde*.tar.gz*
+service-account*.json

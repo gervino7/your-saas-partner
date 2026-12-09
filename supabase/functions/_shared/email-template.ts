@@ -110,7 +110,7 @@ export async function sendResend(params: {
 }): Promise<{ ok: boolean; id?: string; status?: number; error?: string }> {
   const apiKey = Deno.env.get('RESEND_API_KEY');
   if (!apiKey) {
-    console.error('[email] RESEND_API_KEY is not configured — email NOT sent to', params.to);
+    console.error('[email] RESEND_API_KEY is not configured — email NOT sent');
     return { ok: false, error: 'RESEND_API_KEY non configurée' };
   }
 
@@ -131,9 +131,10 @@ export async function sendResend(params: {
     body: JSON.stringify(payload),
   });
 
-  console.log('[email] resend status', res.status, 'to', params.to);
+  console.log('[email] resend status', res.status);
 
-  const text = await res.text();
+  // Le fournisseur peut renvoyer l'adresse du destinataire : jamais dans les journaux (F-05).
+  const text = (await res.text()).replace(/[^\s"'<>@]+@[^\s"'<>@]+/g, '[adresse]');
   if (!res.ok) {
     console.error('[email] resend error body:', text);
     return { ok: false, status: res.status, error: text };

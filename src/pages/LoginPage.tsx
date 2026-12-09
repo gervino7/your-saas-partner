@@ -412,6 +412,11 @@ const LoginPage = () => {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
+                  {searchParams.get('raison') === 'inactivite' && (
+                    <p className="rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">
+                      Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous pour continuer.
+                    </p>
+                  )}
                   {isSignUp && (
                     <div className="space-y-1.5">
                       <Label htmlFor="fullName" className="text-sm font-medium">Nom complet</Label>

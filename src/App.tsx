@@ -12,6 +12,7 @@ import { GRADE_LEVELS } from '@/types/database';
 import type { Grade } from '@/types/database';
 
 import AuthGuard from '@/components/auth/AuthGuard';
+import DeconnexionInactivite from '@/components/auth/DeconnexionInactivite';
 import CompteSuspenduPage from '@/pages/CompteSuspenduPage';
 import ChangerMotDePassePage from '@/pages/ChangerMotDePassePage';
 import SecondFacteurPage from '@/pages/SecondFacteurPage';
@@ -273,6 +274,7 @@ const App = () => (
         <ServiceWorkerUpdater />
         <BrowserRouter>
           <AuthProvider>
+            <DeconnexionInactivite />
             <Routes>
               <Route path="/landing" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
