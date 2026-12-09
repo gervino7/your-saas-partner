@@ -12,7 +12,8 @@ Pourquoi ce dossier existe : entre septembre et novembre 2026, cette couche a é
 
 | Fichier | Rôle |
 |---|---|
-| `etat-de-reference-2026-12-03.sql` | **La photographie en vigueur** de la production au 3 décembre 2026, après les scripts 58 à 62 (portail client fermé) : 280 fonctions, 92 tables sous RLS, 278 règles d'accès, 101 déclencheurs, les droits sur 98 tables et 280 fonctions, 134 contraintes, 12 index uniques, le contrôle de double authentification hors du schéma public (section 10) et les objets retirés depuis le 2 décembre (section 11). Rejouable sans dégât. |
+| `etat-de-reference-2026-12-09.sql` | **La photographie en vigueur** de la production au 9 décembre 2026, après les scripts 09 à 65 : 281 fonctions, 92 tables sous RLS, 274 règles d'accès, 101 déclencheurs, les droits sur 98 tables et 281 fonctions, 134 contraintes, 12 index uniques, le contrôle de double authentification hors du schéma public (section 10) et les objets retirés depuis le 2 décembre (section 11 : règles du portail client, lecture directe des documents, enquêtes). Rejouable sans dégât. |
+| `etat-de-reference-2026-12-03.sql` | La photographie du 3 décembre 2026 (scripts 09 à 62), gardée pour comparaison. |
 | `etat-de-reference-2026-12-02.sql` | La photographie du 2 décembre 2026 (scripts 09 à 57), gardée pour comparaison. |
 | `etat-de-reference-2026-11-26.sql` | La photographie du 26 novembre 2026, gardée pour comparaison. |
 | `scripts/` | Les scripts récents, avec leurs essais, pour savoir **pourquoi** une règle existe. |
