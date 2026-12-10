@@ -69,6 +69,21 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Chaque fonction est déclarée dans supabase/config.toml (F-02)
+        run: |
+          python3 - <<'PY'
+          import os, sys, tomllib
+          conf = tomllib.load(open("supabase/config.toml", "rb")).get("functions", {})
+          dossiers = sorted(d for d in os.listdir("supabase/functions")
+                            if not d.startswith("_") and os.path.isfile(f"supabase/functions/{d}/index.ts"))
+          manque = [d for d in dossiers if d not in conf]
+          sans_reglage = [d for d, v in conf.items() if "verify_jwt" not in v]
+          orphelines = [d for d in conf if d not in dossiers]
+          for titre, liste in (("absentes de config.toml", manque), ("sans verify_jwt", sans_reglage), ("déclarées mais inexistantes", orphelines)):
+              if liste: print(f"Fonctions {titre} : {', '.join(liste)}")
+          sys.exit(1 if manque or sans_reglage or orphelines else 0)
+          PY
+
       - name: Contrôle des types de chaque fonction
         run: |
           # Les imports esm.sh sont résolus par npm, dans un dossier à part
