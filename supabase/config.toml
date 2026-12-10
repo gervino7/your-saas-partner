@@ -1,7 +1,55 @@
 project_id = "zewszfgmysyocroavlja"
 
+# Chaque fonction serveur est déclarée ici, avec verify_jwt explicite (constat F-02).
+# Le contrôle automatique échoue si une fonction du dossier supabase/functions
+# manque dans ce fichier.
+#
+# verify_jwt = true  : la passerelle exige le jeton d'un compte connecté ; la
+#                      fonction revérifie l'appelant dans son code.
+# verify_jwt = false : pas de compte connecté à l'appel ; la fonction se protège
+#                      elle-même (secret partagé comparé par secretValide,
+#                      limites de requêtes, ou code à usage unique).
+
+# ── Appelées par un compte connecté ─────────────────────────────────────────
+[functions.ajouter-membre]
+verify_jwt = true
+
+[functions.changer-mot-de-passe-provisoire]
+verify_jwt = true
+
+[functions.delete-user]
+verify_jwt = true
+
+[functions.export-evaluation-pdf]
+verify_jwt = true
+
+[functions.fichiers-documents]
+verify_jwt = true
+
+[functions.nouveau-mot-de-passe]
+verify_jwt = true
+
+[functions.second-facteur-courriel]
+verify_jwt = true
+
+[functions.send-client-reminder]
+verify_jwt = true
+
+[functions.send-document-rejection]
+verify_jwt = true
+
 [functions.send-group-email]
 verify_jwt = true
+
+[functions.send-invitation]
+verify_jwt = true
+
+[functions.test-email]
+verify_jwt = true
+
+# ── Tâches planifiées (secret CRON_SECRET) ──────────────────────────────────
+[functions.budget-monitor]
+verify_jwt = false
 
 [functions.meeting-reminders]
 verify_jwt = false
@@ -12,30 +60,16 @@ verify_jwt = false
 [functions.timesheet-reminder]
 verify_jwt = false
 
-[functions.budget-monitor]
+# ── Sauvegarde hebdomadaire (secret CLE_EXPORT_SAUVEGARDE) ─────────────────
+[functions.export-sauvegarde]
 verify_jwt = false
 
+# ── Pages publiques (limites de requêtes, codes à usage unique) ────────────
 [functions.copil-portal-auth]
-verify_jwt = false
-
-[functions.send-signup-confirmation]
 verify_jwt = false
 
 [functions.send-password-reset]
 verify_jwt = false
 
-[functions.export-evaluation-pdf]
-verify_jwt = true
-
-
-[functions.ajouter-membre]
-verify_jwt = true
-
-[functions.changer-mot-de-passe-provisoire]
-verify_jwt = true
-
-[functions.export-sauvegarde]
+[functions.send-signup-confirmation]
 verify_jwt = false
-
-[functions.fichiers-documents]
-verify_jwt = true
