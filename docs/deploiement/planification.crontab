@@ -1,0 +1,17 @@
+# Tâches planifiées de Mission-DGC (crontab -e sur la machine virtuelle).
+# Les horaires ci-dessous sont des EXEMPLES : recopiez ceux de Lovable
+# (SELECT jobname, schedule FROM cron.job;). Heures en UTC.
+# Le secret est lu dans un fichier lisible par le seul utilisateur :
+#   echo -n '<CRON_SECRET>' > ~/.cron_secret && chmod 600 ~/.cron_secret
+API=https://api.mamission.abodje.com/functions/v1
+
+0 7 * * 1-5  curl -fsS -X POST -H "x-cron-secret: $(cat ~/.cron_secret)" $API/timesheet-reminder  > /dev/null
+*/15 * * * * curl -fsS -X POST -H "x-cron-secret: $(cat ~/.cron_secret)" $API/meeting-reminders   > /dev/null
+0 6 * * *    curl -fsS -X POST -H "x-cron-secret: $(cat ~/.cron_secret)" $API/budget-monitor      > /dev/null
+0 * * * *    curl -fsS -X POST -H "x-cron-secret: $(cat ~/.cron_secret)" $API/task-automation     > /dev/null
+
+# Purges prévues dans la base (voir l'inventaire des données personnelles)
+30 2 * * *   psql "$(cat ~/.base_url)" -qc "SELECT public.purge_old_activity_data(); SELECT public.purge_old_attendance();"
+
+# Copie quotidienne de la base, gardée 14 jours (à recopier hors du bureau)
+0 3 * * *    pg_dump "$(cat ~/.base_url)" -Fc -f ~/copies/base-$(date +\%F).dump && find ~/copies -name 'base-*.dump' -mtime +14 -delete

@@ -36,12 +36,20 @@ Les archives sont gardées **28 jours**, soit les 4 dernières sauvegardes. Pour
 Pour une restauration sur une base neuve, Supabase hébergé ou votre propre serveur :
 
 1. Appliquez les migrations de `supabase/migrations`, qui créent les tables.
-2. Recréez les comptes de connexion à partir de `tables/auth.users.jsonl` et `tables/auth.identities.jsonl`. Ils s'insèrent dans `auth.users` et `auth.identities`, en conservant les identifiants et les empreintes de mot de passe.
-3. Chargez les tables `public.*` dans l'ordre des dépendances, avec les déclencheurs désactivés pendant le chargement (`SET session_replication_role = replica;`).
-4. Exécutez `supabase/securite/etat-de-reference-*.sql`, puis vérifiez avec `supabase/securite/outils/verifier-l-etat-des-scripts.sql`.
-5. Renvoyez les fichiers de `fichiers/<compartiment>/` dans les compartiments de même nom, aux mêmes chemins.
+2. Lancez `restaurer.py` (Python 3 et `psql` suffisent) :
+   ```bash
+   python3 outils/sauvegarde/restaurer.py <dossier déchiffré> --base "postgresql://supabase_admin:…@localhost:5432/postgres" --verifier-seulement
+   SUPABASE_SERVICE_ROLE_KEY=… python3 outils/sauvegarde/restaurer.py <dossier déchiffré> --base "…" --stockage-url https://api…
+   ```
+   Le programme fait cinq choses :
+   - il vérifie l'empreinte de chaque table de l'archive ;
+   - il refuse une base qui n'est pas vide ;
+   - il charge les comptes de connexion, mots de passe compris, puis toutes les tables, **en une seule transaction** : si une ligne échoue, rien n'est gardé ;
+   - il recale les compteurs et compare chaque table au manifeste ;
+   - il renvoie les fichiers dans le stockage, puis vérifie leur empreinte en les relisant.
+3. Exécutez `supabase/securite/etat-de-reference-*.sql` (le plus récent), puis vérifiez avec `supabase/securite/outils/verifier-l-etat-des-scripts.sql`.
 
-Le programme de rechargement sera écrit et essayé lors de la migration. D'ici là, faites un essai de lecture une fois par trimestre : téléchargez, déchiffrez et ouvrez le manifeste. C'est ce qui garantit que la sauvegarde est utilisable le jour où il le faut.
+Faites un essai de lecture une fois par trimestre : téléchargez, déchiffrez, puis lancez `restaurer.py --verifier-seulement` sur une base vide. C'est ce qui garantit que la sauvegarde est utilisable le jour où il le faut.
 
 ## Mise en place (une seule fois)
 
