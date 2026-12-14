@@ -1,0 +1,26 @@
+# À copier dans ~/supabase/ à côté du docker-compose.yml officiel de Supabase.
+# Compléments propres à Mission-DGC : tunnel Cloudflare, règles de mot de passe,
+# secrets des fonctions serveur. Les valeurs viennent de ~/supabase/.env.
+services:
+  auth:
+    environment:
+      GOTRUE_PASSWORD_MIN_LENGTH: "12"
+      GOTRUE_PASSWORD_REQUIRED_CHARACTERS: ${GOTRUE_PASSWORD_REQUIRED_CHARACTERS}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_DISABLE_SIGNUP: "true"          # comptes créés seulement par invitation
+
+  functions:
+    environment:
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      CRON_SECRET: ${CRON_SECRET}
+      CLE_EXPORT_SAUVEGARDE: ${CLE_EXPORT_SAUVEGARDE}
+      ORIGINES_AUTORISEES: https://mamission.abodje.com
+
+  # Tunnel sortant : publie l'API et le tableau de bord sans ouvrir de port.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: supabase-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - kong
