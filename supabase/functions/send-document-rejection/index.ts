@@ -1,22 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.3';
 import { buildEmailHtml, sendResend } from '../_shared/email-template.ts';
+import { corsFor } from '../_shared/strict-cors.ts';
 
-const ALLOWED_ORIGINS = [
-  'https://mamission.abodje.com',
-  'https://missionpro.lovable.app',
-  'https://id-preview--48053639-f024-48f2-9a7f-481753672501.lovable.app',
-];
-
-function cors(origin: string | null) {
-  const allowed = origin && (ALLOWED_ORIGINS.includes(origin) || origin.endsWith('.lovable.app'))
-    ? origin
-    : ALLOWED_ORIGINS[0];
-  return {
-    'Access-Control-Allow-Origin': allowed,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Vary': 'Origin',
-  };
-}
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -42,8 +27,8 @@ interface Ctx {
 }
 
 Deno.serve(async (req) => {
-  const headers = { ...cors(req.headers.get('origin')), 'Content-Type': 'application/json' };
-  if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req.headers.get('origin')) });
+  const headers = { ...corsFor(req), 'Content-Type': 'application/json' };
+  if (req.method === 'OPTIONS') return new Response(null, { headers: corsFor(req) });
 
   try {
     const authHeader = req.headers.get('Authorization') ?? '';
