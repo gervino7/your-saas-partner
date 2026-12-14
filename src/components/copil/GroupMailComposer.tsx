@@ -1,4 +1,4 @@
-import DOMPurify from 'dompurify';
+import { nettoyerHtmlCourriel } from '@/lib/htmlCourriel';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -51,7 +51,8 @@ function RichTextEditor({ value, onChange, placeholder }: {
 
   useEffect(() => {
     if (editorRef.current && !isInternalChange.current && editorRef.current.innerHTML !== value) {
-      editorRef.current.innerHTML = value;
+      // Un brouillon enregistré peut venir d'ailleurs que de cet éditeur : on le nettoie avant de l'injecter.
+      editorRef.current.innerHTML = nettoyerHtmlCourriel(value);
     }
     isInternalChange.current = false;
   }, [value]);
@@ -115,7 +116,7 @@ function EmailViewDialog({ email, open, onOpenChange }: { email: any; open: bool
           {' • '}{email?.profiles?.full_name ?? 'Inconnu'}
         </p>
         <Separator />
-        <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(email?.body ?? '', { ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'ul', 'ol', 'li', 'b', 'i', 'h1', 'h2', 'h3', 'h4', 'blockquote', 'a', 'span', 'div'], ALLOWED_ATTR: ['href', 'target', 'rel', 'class', 'style'] }) }} />
+        <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: nettoyerHtmlCourriel(email?.body ?? '') }} />
         {attachments.length > 0 && (
           <>
             <Separator />
